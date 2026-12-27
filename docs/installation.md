@@ -61,7 +61,7 @@ npx cc-sdd@latest --claude-skills --lang ja
 - 始め方: `/kiro-discovery <idea>` → `/kiro-spec-init <what-to-build>` など
 
 > **非対話環境での注意**
-> Claude Code の Bash/PowerShell ツールなど TTY のない環境で実行すると、上書きポリシーは自動的に `skip`（既存ファイルを残す）になります。今回は空ディレクトリだったため影響はありませんでした。既存ファイルを置き換えたい場合は `--yes` または `--overwrite=force` を付けます。
+> Claude Code の Bash/PowerShell ツールのように、TTY（キーボードから対話的に入力できる端末）がない環境で実行すると、上書きポリシーは自動的に `skip`（既存ファイルを残す）になります。今回は空ディレクトリだったため影響はありませんでした。既存ファイルを置き換えたい場合は `--yes` または `--overwrite=force` を付けます。
 
 ### 2.4 コミット
 

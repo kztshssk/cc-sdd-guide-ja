@@ -27,6 +27,8 @@ AI にいきなり「作って」と頼むと、前提の食い違いや作業�
 
 **フェーズとは**：1 つの spec は、requirements → design → tasks の 3 段階に分けて書き進め、最後に実装します。この段階のことを「フェーズ」と呼びます。フェーズごとに専用のコマンドがあり、それぞれ 1 つのファイルができます。
 
+**spec.json とは**：spec ごとに 1 つある状態ファイルです。いまどのフェーズまで進んだか（`phase`）と、各フェーズが承認されたか（`approvals`）を記録します。コマンドはこのファイルを見て、前のフェーズが承認済みかどうかを判断します。
+
 | フェーズ | 決めること | コマンド | できるファイル | 終わったときの `spec.json` の `phase` |
 |---|---|---|---|---|
 | （準備） | spec の器を作る | `/kiro-spec-init` | `spec.json`、`requirements.md` の雛形 | `initialized` |
@@ -35,16 +37,32 @@ AI にいきなり「作って」と頼むと、前提の食い違いや作業�
 | **tasks**（タスク） | どの順で作るか | `/kiro-spec-tasks` | `tasks.md` | `tasks-generated` |
 | 実装 | 作る | `/kiro-impl` | コードとコミット | （変わらない） |
 
-**基本ルール**：requirements・design・tasks の 3 フェーズでは、それぞれ人間が内容を確認・承認してから次のフェーズへ進みます。`-y` は承認を省く近道で、急ぐときにだけ使います。
+**基本ルール**：requirements・design・tasks の 3 フェーズでは、それぞれ人間が内容を確認・承認してから次のフェーズへ進みます。コマンドに付ける `-y` は「前のフェーズを承認済みにしてから進む」という指定で、急ぐときにだけ使います（下の「承認のしかた」を参照）。
 
 > `CLAUDE.md` には「Phase 0 / 1 / 2」という別の番号も出てきます。こちらはもっと大きな区切りで、Phase 0 は steering の準備、Phase 1 は上の 3 フェーズ（spec を書く）、Phase 2 は実装です。このガイドで「フェーズ」と書いたときは、上の表の意味です。
 
 > **承認のしかた（重要）**
 > 要件と設計については、「承認する」ための専用コマンドがありません。承認するには次のどちらかを行います。
 > 1. `.kiro/specs/<機能名>/spec.json` の `approvals.<フェーズ>.approved`（`<フェーズ>` は `requirements` か `design`）を `true` に書き換えてから、次のコマンドを実行する
-> 2. 内容を確認したうえで、次のコマンドを `-y` 付きで実行する（例: `/kiro-spec-design <機能名> -y`）
+> 2. 内容を確認したうえで、次のコマンドを `-y` 付きで実行する。`-y` で承認されるのは **ひとつ前のフェーズ** です（例: `/kiro-spec-design <機能名> -y` は requirements を承認してから design を作ります。これから作る design は承認されません）
 >
-> タスクだけは、`/kiro-spec-tasks` を実行すると最後に「承認しますか？」と聞かれ、その場で承認できます。
+> タスクだけは、`/kiro-spec-tasks` を実行すると最後に「承認しますか？」と聞かれ、その場で承認できます。`/kiro-spec-tasks <機能名> -y` の場合だけは例外で、requirements と design に加えて、できあがった tasks も確認なしで承認されます。
+
+### まとめ：最短の打ち方
+
+新しい機能を 1 つ作るときの、いちばん基本的なコマンドの順番です。各コマンドのあとに、できたファイルを読んで承認します。
+
+```text
+/kiro-steering                          # 最初の 1 回だけ：プロジェクトの前提を書き出す
+/kiro-discovery <作りたいものの説明>     # 進め方を決める（spec が 1 つで済むか など）
+/kiro-spec-init <機能の説明>             # spec の器を作る（ここで機能名が決まる）
+/kiro-spec-requirements <機能名>         # requirements.md を作る → 読んで承認
+/kiro-spec-design <機能名>               # design.md を作る → 読んで承認
+/kiro-spec-tasks <機能名>                # tasks.md を作る → 最後の質問で承認
+/kiro-impl <機能名>                      # タスクを 1 つずつ実装・コミットし、最後に検証まで行う
+```
+
+迷ったら `/kiro-spec-status <機能名>` で現在地と次にやることを確認できます。
 
 ---
 
@@ -89,7 +107,7 @@ flowchart TB
 
 ### 1.2 具体例でたどるつながり
 
-5 章の「パスワード再設定機能」で、要件がコミットになるまでをたどります。
+5 章の「パスワード再設定機能」で、要件がコミットになるまでをたどります。図の `_Boundary: TokenService_` は、そのタスクが担当する設計上のコンポーネント（＝作業してよい範囲、**境界**）を示す印です。
 
 ```mermaid
 flowchart LR
@@ -107,6 +125,8 @@ flowchart LR
 
 ### 1.3 用語集
 
+**ファイルにまつわる用語**
+
 | 用語 | 意味 | 置き場所 |
 |---|---|---|
 | steering | すべての spec が前提にする知識（目的、技術、構成ルール、領域別の規約） | `.kiro/steering/*.md` |
@@ -114,11 +134,21 @@ flowchart LR
 | feature / spec | 1 つの機能と、それについての文書一式。機能名＝ディレクトリ名 | `.kiro/specs/<機能名>/` |
 | spec.json | spec の状態（`phase`）と承認（`approvals`）。要件と設計は、ここを書き換えて承認する | `.kiro/specs/<機能名>/spec.json` |
 | requirements | 何を作るか（WHAT）。ユーザーから見た振る舞い | `requirements.md` |
-| 受け入れ基準 | EARS 形式で書いた、検証できる振る舞い。番号 `N.M` が要件 ID になる | `requirements.md` の各 Requirement の下 |
+| 受け入れ基準 | EARS 形式（下記）で書いた、検証できる振る舞い。番号 `N.M` が要件 ID になる | `requirements.md` の各 Requirement の下 |
 | design | どう作るか（HOW）。境界、コンポーネント、ファイル構成 | `design.md` |
 | tasks | どの順で作るか。サブタスクを並べた実装計画 | `tasks.md` |
 | サブタスク | 1〜3 時間の実行単位。番号 `N.M`（要件 ID と同じ形）。`_Requirements:_` と `_Boundary:_` を持つ | `tasks.md` |
 | コード（コミット） | `/kiro-impl` がサブタスク 1 つにつき 1 コミットずつ作る | リポジトリ |
+
+**進め方にまつわる用語**
+
+| 用語 | 意味 |
+|---|---|
+| EARS 形式 | 要件を「When（〜したとき）… the（システム）shall（〜する）」のような決まった型で書く方式。曖昧さを減らし、テストに落としやすくする。`When`・`If`・`shall` などのキーワードは英語のまま書き、それ以外を日本語で書く |
+| Boundary（境界） | 「この spec・このコンポーネントが責任を持つ範囲」。design.md の `Boundary Commitments` で決め、tasks.md の `_Boundary:_` で各タスクに割り当てる。範囲外を触るとレビューで指摘される |
+| パス（A〜E） | `/kiro-discovery` が決める進め方の種類。2 章を参照 |
+| レビューゲート | requirements・design・tasks を書き出す前に、コマンド自身が行う自己チェック。問題があれば自分で直す（最大 2 回）。`-y` を付けても省略されない |
+| GO / NO-GO | 検証コマンド（`/kiro-validate-design`、`/kiro-validate-impl`）の判定。GO＝次へ進んでよい、NO-GO＝直してからやり直す |
 
 brief、research などその他のファイルは、3 章の早見表と [skills.md](skills.md) を参照してください。
 
@@ -162,17 +192,27 @@ flowchart TD
     Done -. コードが変わったら Sync .-> Steer
 ```
 
+**パス判定**：`/kiro-discovery` は依頼の大きさを見て、次のどの進め方にするかを提案します。
+
+| パス | どんなとき | 次にやること |
+|---|---|---|
+| A | 既存の spec の範囲内に収まる | その spec の `/kiro-spec-requirements` から更新する |
+| B | バグ修正や設定変更など、spec がいらない | そのまま実装する |
+| C | 新しい機能で、spec 1 つに収まる | `/kiro-spec-init` から始める（いちばん基本の流れ） |
+| D | 大きくて複数の spec に分けるべき | `roadmap.md` を作り、spec を 1 つずつ作る |
+| E | 既存 spec の拡張・新しい spec・直接実装が混ざっている | D と同様に、分けて順に進める |
+
 **ループのまとめ**
 
 | ループ | どこから → どこへ | きっかけ |
 |---|---|---|
-| 欠落差し戻し | design → requirements、tasks → design | 各フェーズのレビューゲートで、前のフェーズにあるべき情報が欠けていると分かったとき（その状態のまま書き進めずに止まる） |
+| 欠落差し戻し | design → requirements、tasks → design | 各フェーズのレビューゲート（1.3 参照）で、前のフェーズにあるべき情報が欠けていると分かったとき（その状態のまま書き進めずに止まる） |
 | 設計レビュー | validate-design → design | GO/NO-GO 判定が NO-GO |
-| タスク内ループ | impl の内部 | レビューで差し戻されたら実装し直す（最大 2 回）→ それでもだめなら debug（最大 2 ラウンド）。4 章参照 |
-| 計画の見直し | impl → tasks | debug が `STOP_FOR_HUMAN` と判断した（タスクの順序や分け方に問題がある） |
+| タスク内ループ | impl の内部 | レビューで差し戻されたら実装し直す（最大 2 回）→ それでもだめなら原因調査（debug、最大 2 ラウンド）。4 章参照 |
+| 計画の見直し | impl → tasks | 原因調査の結果が `STOP_FOR_HUMAN`（人間の判断が必要）だった。タスクの順序や分け方に問題があるとき |
 | 最終検証 | validate-impl → impl | NO-GO（修正は最大 3 回まで） |
 | 次の機能 | 完成 → discovery | `roadmap.md` に次の spec が残っているとき（もう一度 discovery を実行して続きから進める） |
-| steering 同期 | 完成 → steering | コードに新しいパターンが増えたとき（`/kiro-steering` は既存ファイルがあると自動で Sync モードになる） |
+| steering 同期 | 完成 → steering | コードに新しいパターンが増えたとき（`/kiro-steering` は既存ファイルがあると自動で Sync モードになり、コードとのずれを調べて steering に追記する） |
 
 `/kiro-spec-status <機能名>` は、どのタイミングでも実行して進捗を確認できます（ファイルは何も変更しません）。
 
@@ -225,20 +265,22 @@ flowchart LR
 
 ### 3.2 早見表
 
-| # | コマンド | 主な入力 | できあがるもの | spec.json の変化 | 🧑 人間がやること |
+「順」は実行する順番です。「任意」の行は、必要なときだけ実行するコマンドです。
+
+| 順 | コマンド | 主な入力 | できあがるもの | spec.json の変化 | 🧑 人間がやること |
 |---|---|---|---|---|---|
 | 0 | `/kiro-steering` | ソースコード、README、設定ファイル | `steering/product.md`、`tech.md`、`structure.md` | — | 生成された steering を読んで確認する |
-| 0' | `/kiro-steering-custom` | 領域名（実行後に質問される）、ソースコード | `steering/<名前>.md` | — | 領域を答える |
-| 1 | `/kiro-discovery <アイデア>` | アイデア文、既存 spec 一覧、steering | `specs/<機能>/brief.md`、（複数 spec なら）`steering/roadmap.md` | — | 質問に 1 問ずつ答え、進め方と方式を選ぶ |
+| 任意 | `/kiro-steering-custom` | 領域名（実行後に質問される）、ソースコード | `steering/<名前>.md` | — | 領域を答える |
+| 1 | `/kiro-discovery <アイデア>` | アイデア文、既存 spec 一覧、steering | `specs/<機能名>/brief.md`、（複数 spec なら）`steering/roadmap.md` | — | 質問に 1 問ずつ答え、進め方と方式を選ぶ |
 | 2 | `/kiro-spec-init <説明>` | 説明文または `brief.md` | `spec.json`、`requirements.md`（説明欄だけが入った雛形） | `phase: initialized` | 説明が足りなければ質問に答える |
-| 3 | `/kiro-spec-requirements <機能>` | `requirements.md` の説明欄、`brief.md`、steering | `requirements.md`（EARS 形式の要件） | `requirements-generated` | **要件を読んで承認する** |
-| 3' | `/kiro-validate-gap <機能>` *任意* | `requirements.md`、既存コード | `research.md` に追記（ギャップ分析、実装案 A/B/C） | — | 読んで設計の参考にする |
-| 4 | `/kiro-spec-design <機能> [-y]` | 承認済みの `requirements.md`、`research.md`、steering | `design.md`、`research.md` | `design-generated`（要件の承認も `true` になる） | **設計を読んで承認する** |
-| 4' | `/kiro-validate-design <機能>` *任意* | `requirements.md`、`design.md` | （チャットに表示）指摘 3 件以内と GO/NO-GO | — | 議論して直すかどうかを決める |
-| 5 | `/kiro-spec-tasks <機能> [-y] [--sequential]` | 承認済みの `requirements.md` と `design.md` | `tasks.md` | `tasks-generated` → 承認すると `tasks.approved: true` | **最後の質問に答えてタスクを承認する** |
-| 6 | `/kiro-impl <機能> [番号] [--review ...]` | 承認済みの `tasks.md`、要件、設計、steering | 実装コードとテスト、`tasks.md` の `[x]`、タスクごとのコミット | — | Blocked になったタスクや STOP_FOR_HUMAN に対応する |
-| 7 | `/kiro-validate-impl <機能>` | spec 一式、コード、テスト結果 | （チャットに表示）Validation Report: GO / NO-GO / MANUAL_VERIFY_REQUIRED | — | 判定に応じて次の行動を決める |
-| * | `/kiro-spec-status <機能>` | spec 一式 | （チャットに表示）進捗レポート | — | — |
+| 3 | `/kiro-spec-requirements <機能名>` | `requirements.md` の説明欄、`brief.md`、steering | `requirements.md`（EARS 形式の要件） | `requirements-generated` | **要件を読んで承認する** |
+| 任意 | `/kiro-validate-gap <機能名>` | `requirements.md`、既存コード | `research.md` に追記（既存コードとの差の分析、実装案 A/B/C） | — | 読んで設計の参考にする |
+| 4 | `/kiro-spec-design <機能名> [-y]` | 承認済みの `requirements.md`、`research.md`、steering | `design.md`、`research.md` | `design-generated` | **設計を読んで承認する** |
+| 任意 | `/kiro-validate-design <機能名>` | `requirements.md`、`design.md` | （チャットに表示）指摘 3 件以内と GO/NO-GO | — | 議論して直すかどうかを決める |
+| 5 | `/kiro-spec-tasks <機能名> [-y] [--sequential]` | 承認済みの `requirements.md` と `design.md` | `tasks.md` | `tasks-generated` → 承認すると `tasks.approved: true` | **最後の質問に答えてタスクを承認する** |
+| 6 | `/kiro-impl <機能名> [番号] [--review ...]` | 承認済みの `tasks.md`、要件、設計、steering | 実装コードとテスト、`tasks.md` の `[x]`、タスクごとのコミット | — | Blocked（自動では解決できず保留になったタスク）や STOP_FOR_HUMAN（人間の判断待ちで停止）に対応する |
+| 7 | `/kiro-validate-impl <機能名>` | spec 一式、コード、テスト結果 | （チャットに表示）Validation Report: GO / NO-GO / MANUAL_VERIFY_REQUIRED（自動では確かめきれず、人の確認が必要） | — | 判定に応じて次の行動を決める |
+| いつでも | `/kiro-spec-status <機能名>` | spec 一式 | （チャットに表示）進捗レポート | — | — |
 
 **注意点**
 
@@ -250,7 +292,15 @@ flowchart LR
 
 ## 4. `/kiro-impl` の内部ループ
 
-自律モード（タスク番号を指定しないとき）では、タスク 1 つごとに次のサイクルを回します。
+先にこの章で使う言葉を押さえておきます。
+
+- **自律モード／手動モード**：`/kiro-impl <機能名>` のようにタスク番号を付けないと自律モードになり、残りのタスクを最後まで自動で進めます。`/kiro-impl <機能名> 1.1,1.2` のように番号を付けると手動モードになり、指定したタスクだけを今の会話の中で実装します。
+- **サブエージェント**：Claude が仕事ごとに立ち上げる別の Claude です。それまでの会話を持たない状態で、渡された 1 つの仕事だけをします。下の「実装担当」「レビュー担当」「デバッグ担当」はそれぞれ別のサブエージェントなので、実装した本人が自分の実装をレビューすることはありません。
+- **TDD（テスト駆動開発）**：先にテストを書いてから実装する進め方です。RED（まだ実装がないので失敗するテストを書く）→ GREEN（テストが通る最小限の実装をする）→ REFACTOR（動作を変えずにコードを整える）の順に進めます。
+- **Implementation Notes**：`tasks.md` の末尾にある欄です。実装中に分かった注意点を書き足し、次のタスクの担当に引き継ぎます。
+- **`(P)`**：tasks.md でタスク名の前に付く印で、「ほかのタスクと並行して進められる」という意味です。ただし実装は、git の衝突を避けるため 1 つずつ順に行います。
+
+自律モードでは、タスク 1 つごとに次のサイクルを回します。
 
 ```mermaid
 flowchart TD
@@ -278,7 +328,6 @@ flowchart TD
 
 - レビューモードは `--review required`（デフォルト）/ `inline` / `off` から選べます。`off` にした場合は、`/kiro-validate-impl` が最後の品質の砦になります。
 - `git add -A` は使わず、変更したファイルを明示してコミットします。
-- `(P)` が付いたタスクも並列には実行せず、1 つずつ順に処理します。
 
 ---
 
@@ -306,7 +355,7 @@ flowchart TD
 /kiro-discovery パスワードを忘れたユーザーが自分で再設定できるようにしたい
 ```
 
-→ 1 問ずつ質問されます（誰が困っているか、範囲外は何か、など）。単一 spec（Path C）と判定されると、次のファイルができます。
+→ 1 問ずつ質問されます（誰が困っているか、範囲外は何か、など）。spec 1 つで済む（2 章のパス C）と判定されると、次のファイルができます。
 
 ```markdown
 # .kiro/specs/password-reset/brief.md
@@ -331,7 +380,7 @@ flowchart TD
 /kiro-spec-requirements password-reset
 ```
 
-→ `requirements.md` に EARS 形式の要件が入ります。
+→ `requirements.md` に EARS 形式の要件が入ります。`When`・`If`・`shall` などのキーワードは英語のまま残り、残りの部分が日本語で書かれます（1.3 の用語集を参照）。受け入れ基準の 1 番目が「要件 1.1」、2 番目が「要件 1.2」です。
 
 ```markdown
 ### Requirement 1: 再設定リンクの発行
@@ -361,6 +410,10 @@ flowchart TD
 ## File Structure Plan
 - `src/features/password-reset/token.ts` — トークン生成と検証
 - `src/app/reset-password/page.tsx` — 新パスワード入力画面
+## Components and Interfaces
+### TokenService
+- 再設定トークンの発行・検証・失効を担う（`token.ts`）
+- Requirements: 1.1, 1.2
 ```
 
 🧑 確認して `approvals.design.approved` を `true` にします（任意で `/kiro-validate-design password-reset` によるレビューも挟めます）。
@@ -384,6 +437,8 @@ flowchart TD
   - _Boundary: TokenService_
   - _Requirements: 1.1, 1.2_
 ```
+
+`1.`・`2.` は作業のまとまり、`1.1`・`2.1` が実際に実装するサブタスクです。`_Requirements:_` はそのタスクが満たす要件の番号、`_Boundary:_` は担当するコンポーネント、`(P)` は並行して進められるという印です。
 
 🧑 「はい」と答えると `approvals.tasks.approved: true` になります。
 
@@ -428,7 +483,7 @@ stateDiagram-v2
     implementing --> [*]: /kiro-validate-impl が GO
 ```
 
-`spec.json` で実際に書き換わる項目は次のとおりです（図の `tasks_approved` と `implementing` は説明のための状態で、`phase` の値には存在しません）。
+`spec.json` で実際に書き換わる項目は次のとおりです（図の `tasks_approved` と `implementing` は説明のための状態で、`phase` の値には存在しません）。`approvals` の列は「generated（ファイルができたか）/ approved（承認されたか）」の順に書いています。
 
 | タイミング | `phase` | `approvals.requirements` | `approvals.design` | `approvals.tasks` |
 |---|---|---|---|---|

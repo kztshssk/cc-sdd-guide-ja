@@ -12,17 +12,17 @@ cc-sdd v3.1.0（`--claude-skills --lang ja`）でインストールされる 17 
 
 ### 1.1 基本の考え方
 
-cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を、フェーズごとに人間の承認を挟みながら進めるワークフローです。ここでいう「フェーズ」は requirements・design・tasks の 3 段階のことで、コマンドや `spec.json` の `phase` との対応は [workflow.md の 0 章](workflow.md#0-はじめに3-つだけ覚えておくこと) にまとめています。
+cc-sdd は、**requirements（要件）→ design（設計）→ tasks（タスク）** の 3 つのフェーズで仕様を書き、フェーズごとに人間の承認を挟んでから実装に進むワークフローです。「フェーズ」はこの 3 段階を指し、実装はフェーズに含めません。コマンドや `spec.json` の `phase` との対応は [workflow.md の 0 章](workflow.md#0-はじめに3-つだけ覚えておくこと) にまとめています。
 
 | 概念 | 置き場所 | 役割 |
 |---|---|---|
 | **steering** | `.kiro/steering/*.md` | プロジェクト全体の「記憶」。目的・技術スタック・構成ルールなど、すべての仕様が参照する前提知識 |
-| **spec** | `.kiro/specs/<feature>/` | 機能 1 つ分の仕様一式。`spec.json`（状態）、`brief.md`、`requirements.md`、`design.md`、`research.md`、`tasks.md` |
-| **ロードマップ** | `.kiro/steering/roadmap.md` | 複数 spec に分割する場合の全体計画と依存順序 |
+| **spec** | `.kiro/specs/<機能名>/` | 機能 1 つ分の仕様一式。`spec.json`（状態）、`brief.md`、`requirements.md`、`design.md`、`research.md`、`tasks.md` |
+| **roadmap** | `.kiro/steering/roadmap.md` | 複数 spec に分割する場合の全体計画と依存順序 |
 
 ### 1.2 ワークフロー図
 
-ワークフロー全体の図（メインループ、コマンドごとの入出力、`spec.json` の状態遷移、近道コマンド、`kiro-impl` の内部ループ）は **[workflow.md](workflow.md)** にまとめています。
+ワークフロー全体の図（概念モデル、メインループ、コマンドごとの入出力、`kiro-impl` の内部ループ、`spec.json` の状態遷移）は **[workflow.md](workflow.md)** にまとめています。用語の意味は [workflow.md の用語集](workflow.md#13-用語集) を参照してください。
 
 ### 1.3 スキル一覧
 
@@ -32,19 +32,19 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 | steering | [kiro-steering](#kiro-steering) | product/tech/structure を生成・同期 | なし |
 | | [kiro-steering-custom](#kiro-steering-custom) | 領域別（API・テストなど）の steering を作る | なし |
 | 仕様作成 | [kiro-spec-init](#kiro-spec-init) | spec のディレクトリと `spec.json` を作る | `<project-description>` |
-| | [kiro-spec-requirements](#kiro-spec-requirements) | EARS 形式の要件を生成 | `<feature>` |
-| | [kiro-spec-design](#kiro-spec-design) | 技術設計を生成 | `<feature> [-y]` |
-| | [kiro-spec-tasks](#kiro-spec-tasks) | 実装タスクに分解 | `<feature> [-y] [--sequential]` |
+| | [kiro-spec-requirements](#kiro-spec-requirements) | EARS 形式の要件を生成 | `<機能名>` |
+| | [kiro-spec-design](#kiro-spec-design) | 技術設計を生成 | `<機能名> [-y]` |
+| | [kiro-spec-tasks](#kiro-spec-tasks) | 実装タスクに分解 | `<機能名> [-y] [--sequential]` |
 | 一括作成 | [kiro-spec-quick](#kiro-spec-quick) | init〜tasks を連続実行 | `<description> [--auto]` |
 | | [kiro-spec-batch](#kiro-spec-batch) | roadmap の全 spec を並列作成 | なし |
-| 検証（任意） | [kiro-validate-gap](#kiro-validate-gap) | 要件と既存コードのギャップを分析 | `<feature>` |
-| | [kiro-validate-design](#kiro-validate-design) | 設計を対話レビューし GO/NO-GO を判定 | `<feature>` |
-| 実装 | [kiro-impl](#kiro-impl) | TDD でタスクを実装 | `<feature> [tasks] [--review ...]` |
-| | [kiro-validate-impl](#kiro-validate-impl) | 機能全体の統合検証（GO/NO-GO） | `<feature> [tasks]` |
+| 検証（任意） | [kiro-validate-gap](#kiro-validate-gap) | 要件と既存コードのギャップを分析 | `<機能名>` |
+| | [kiro-validate-design](#kiro-validate-design) | 設計を対話レビューし GO/NO-GO を判定 | `<機能名>` |
+| 実装 | [kiro-impl](#kiro-impl) | TDD でタスクを実装 | `<機能名> [tasks] [--review ...]` |
+| | [kiro-validate-impl](#kiro-validate-impl) | 機能全体の統合検証（GO/NO-GO） | `<機能名> [tasks]` |
 | 内部プロトコル | [kiro-review](#kiro-review) | タスク単位の厳格なコードレビュー | `<task-id>` |
 | | [kiro-debug](#kiro-debug) | 根本原因を先に特定するデバッグ | `<failure-summary>` |
 | | [kiro-verify-completion](#kiro-verify-completion) | 「完了した」と言う前に新しい証拠で確認 | `<claim-type> <claim>` |
-| 状況確認 | [kiro-spec-status](#kiro-spec-status) | spec の進捗とブロッカーを表示 | `<feature>` |
+| 状況確認 | [kiro-spec-status](#kiro-spec-status) | spec の進捗とブロッカーを表示 | `<機能名>` |
 
 ### 1.4 スキル全体に共通する設計
 
@@ -78,7 +78,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 | 使う場面 | 何を spec にすべきか決まっていないとき、依頼が大きく分割が必要そうなとき |
 | 引数 | `<idea-or-request>` |
 | 使えるツール | Read, Write, Glob, Grep, Agent, WebSearch, WebFetch, AskUserQuestion |
-| 出力 | `.kiro/specs/<feature>/brief.md`、（複数 spec の場合）`.kiro/steering/roadmap.md` |
+| 出力 | `.kiro/specs/<機能名>/brief.md`、（複数 spec の場合）`.kiro/steering/roadmap.md` |
 
 **処理の流れ**
 
@@ -159,7 +159,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 | 引数 | `<project-description>` |
 | 使えるツール | Bash, Read, Write, Glob, AskUserQuestion |
 | 使うテンプレート | `specs/init.json`、`specs/requirements-init.md` |
-| 出力 | `.kiro/specs/<feature>/spec.json`、`requirements.md` |
+| 出力 | `.kiro/specs/<機能名>/spec.json`、`requirements.md` |
 
 **処理の流れ**
 
@@ -168,7 +168,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 3. 説明文から kebab-case の機能名を作る。同じ名前がすでにあれば `-2` などを付ける。`brief.md` だけがあるディレクトリはそのまま使う
 4. テンプレートの `{{FEATURE_NAME}}`、`{{TIMESTAMP}}`、`{{PROJECT_DESCRIPTION}}` を置き換えて書き出す
 
-**要件・設計・タスクはここでは作りません。** 終わると次のコマンドとして `/kiro-spec-requirements <feature>` を案内します。
+**要件・設計・タスクはここでは作りません。** 終わると次のコマンドとして `/kiro-spec-requirements <機能名>` を案内します。
 
 ---
 
@@ -178,7 +178,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 | 項目 | 内容 |
 |---|---|
 | 目的 | プロジェクトの説明と steering をもとに、EARS 形式の要件を作る |
-| 引数 | `<feature>` |
+| 引数 | `<機能名>` |
 | 使えるツール | Read, Write, Edit, Glob, Grep, Agent, WebSearch, WebFetch, AskUserQuestion |
 | 補助ファイル | `rules/ears-format.md`、`rules/requirements-review-gate.md` |
 | 使うテンプレート | `specs/requirements.md` |
@@ -218,7 +218,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 | 項目 | 内容 |
 |---|---|
 | 目的 | 要件（WHAT）を技術設計（HOW）に落とし込む |
-| 引数 | `<feature> [-y]`（`-y` を付けると要件を自動承認して進む） |
+| 引数 | `<機能名> [-y]`（`-y` を付けると要件を自動承認して進む） |
 | 使えるツール | Read, Write, Edit, Grep, Glob, WebSearch, WebFetch, Agent |
 | 補助ファイル | `rules/design-principles.md`、`design-discovery-full.md`、`design-discovery-light.md`、`design-synthesis.md`、`design-review-gate.md` |
 | 使うテンプレート | `specs/design.md`、`specs/research.md` |
@@ -257,7 +257,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 | 項目 | 内容 |
 |---|---|
 | 目的 | 要件と設計から、実装できる単位のタスクリストを作る |
-| 引数 | `<feature> [-y] [--sequential]` |
+| 引数 | `<機能名> [-y] [--sequential]` |
 | 使えるツール | Read, Write, Edit, Glob, Grep, Agent |
 | 補助ファイル | `rules/tasks-generation.md`、`rules/tasks-parallel-analysis.md` |
 | 使うテンプレート | `specs/tasks.md` |
@@ -301,8 +301,8 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 | 使えるツール | Read, Skill, Bash, Write, Glob, Agent |
 
 - **対話モード**（デフォルト）: フェーズごとに「次へ進むか」を確認する
-- **自動モード**（`--auto`）: 止まらずに 4 フェーズを実行する
-- Phase 1 は自分で初期化し、Phase 2〜4 は Skill ツールで `kiro-spec-requirements`、`kiro-spec-design -y`、`kiro-spec-tasks -y` を呼ぶ
+- **自動モード**（`--auto`）: init から tasks までを止まらずに実行する
+- init は自分で行い、requirements・design・tasks の 3 フェーズは Skill ツールで `kiro-spec-requirements`、`kiro-spec-design -y`、`kiro-spec-tasks -y` を呼んで進める
 - 最後に、要件・設計・タスクの筋が通っているかを確認する **最終健全性レビュー** を行う
 - **省略されるもの**: `/kiro-validate-gap`、`/kiro-validate-design`、各フェーズでの人間の承認。各フェーズ内部のレビューゲートは省略されない
 
@@ -341,7 +341,7 @@ CLAUDE.md とインストーラの案内では、「意図して急ぎたいと�
 |---|---|
 | 目的 | 要件と既存コードの間にあるギャップを分析し、実装方針の材料をそろえる |
 | 使う場面 | 要件ができたあと、設計の前。**既存コードがあるプロジェクトで推奨**（新規プロジェクトなら省略してよい） |
-| 引数 | `<feature>` |
+| 引数 | `<機能名>` |
 | 使えるツール | Read, Write, Grep, Glob, WebSearch, WebFetch |
 | 補助ファイル | `rules/gap-analysis.md` |
 | 出力 | `research.md` に追記（既存の内容は `---` で区切って残す） |
@@ -364,7 +364,7 @@ CLAUDE.md とインストーラの案内では、「意図して急ぎたいと�
 |---|---|
 | 目的 | 設計を対話しながらレビューし、実装に進めるかどうか（GO/NO-GO）を判定する |
 | 使う場面 | 設計のあと、タスク化の前 |
-| 引数 | `<feature>` |
+| 引数 | `<機能名>` |
 | 使えるツール | Read, Grep, Glob, AskUserQuestion |
 | 補助ファイル | `rules/design-review.md` |
 
@@ -386,7 +386,7 @@ CLAUDE.md とインストーラの案内では、「意図して急ぎたいと�
 | 項目 | 内容 |
 |---|---|
 | 目的 | 承認済みのタスクを TDD で実装する |
-| 引数 | `<feature> [task-numbers] [--review required\|inline\|off]` |
+| 引数 | `<機能名> [task-numbers] [--review required\|inline\|off]` |
 | 使えるツール | Read, Write, Edit, MultiEdit, Bash, Glob, Grep, Agent, WebSearch, WebFetch |
 | 補助ファイル | `templates/implementer-prompt.md`、`reviewer-prompt.md`、`debugger-prompt.md` |
 | 前提 | `spec.json` でタスクが承認済みであること |
@@ -420,7 +420,7 @@ flowchart LR
 
 - **実装サブエージェント**（implementer-prompt.md）: まず Task Brief（受け入れ基準・完了の定義・設計上の制約・検証方法）を作る。仕様から決められなければ `NEEDS_CONTEXT` を返す。そのあと TDD で実装し、RED フェーズの失敗出力を証拠として残す。モックやスタブ、TODO を残すことは禁止。`tasks.md` の更新やコミットは行わない
 - **Feature Flag Protocol**: 振る舞いが変わるタスクでは、フラグ OFF の状態でテストが失敗する（RED）→ フラグ ON にして実装しテストが通る（GREEN）→ フラグを取り除く、の順に進め、テストが本当に新しい振る舞いを検証していることを確かめる
-- **コミット**: `git add -A` は **禁止**。変更したファイルを明示して指定する。メッセージは `feat(<feature>): <task>`
+- **コミット**: `git add -A` は **禁止**。変更したファイルを明示して指定する。メッセージは `feat(<機能名>): <task>`
 - **上限**: レビュー差し戻しは 2 回まで、デバッグは 2 ラウンドまで、最終検証の修正は 3 回まで
 - **禁止事項**: `git reset --hard` などの破壊的な巻き戻し。仕様と現実が食い違うときに黙って回避すること（その場合はタスクに `_Blocked:_` を付ける）
 - **学びの共有**: 気づいた点は `tasks.md` の末尾にある `## Implementation Notes` に 1 行ずつ追記し、後のタスクに引き継ぐ
@@ -435,7 +435,7 @@ flowchart LR
 | 項目 | 内容 |
 |---|---|
 | 目的 | 全タスクが終わったあと、**タスク同士の間** に問題がないかを機能単位で検証する |
-| 引数 | `<feature> [task-numbers]`（省略すると会話履歴と `[x]` の付いたタスクから対象を推定） |
+| 引数 | `<機能名> [task-numbers]`（省略すると会話履歴と `[x]` の付いたタスクから対象を推定） |
 | 使えるツール | Read, Bash, Grep, Glob, Agent |
 | 判定 | `GO` / `NO-GO` / `MANUAL_VERIFY_REQUIRED` |
 
@@ -527,7 +527,7 @@ flowchart LR
 | 項目 | 内容 |
 |---|---|
 | 目的 | spec の現在のフェーズ、進捗、ブロッカー、次にやることを表示する |
-| 引数 | `<feature>`（省略すると全 spec の一覧） |
+| 引数 | `<機能名>`（省略すると全 spec の一覧） |
 | 使えるツール | Read, Glob, Grep（読むだけで、何も書き換えない） |
 
 レポートには、フェーズごとの完了率、タスクの完了数と残り、境界の情報（上流と下流、範囲外、許可された依存）、**再検証が必要になりそうなもの**（この spec を変えたときに影響する下流や隣接 spec）、次のアクション、ブロッカーが含まれます。
