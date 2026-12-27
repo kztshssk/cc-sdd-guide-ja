@@ -53,3 +53,11 @@
 3. [tasks.md](.kiro/specs/password-reset/tasks.md) で `_Requirements:_` に 1.1 を含むタスク（1.1、2.1、2.2）を探す
 
 これが [workflow.md の 1.2「具体例でたどるつながり」](../workflow.md#12-具体例でたどるつながり) の図を、実際のファイルでたどる手順です。
+
+## HTML 版について
+
+`html/` には、このディレクトリのサンプルをブラウザで読みやすく表示した HTML 版があります（入口は `html/index.html`）。サンプルを書き換えたら、次のコマンドで HTML 版を作り直してください。
+
+```bash
+node docs/examples/build-html.mjs
+```

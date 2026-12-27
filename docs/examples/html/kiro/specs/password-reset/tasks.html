@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tasks.md（サンプル）</title>
+<style>
+:root { --bg: #fbfaf7; --surface: #ffffff; --text: #1f2328; --muted: #5d636b; --line: #e3e0d8; --sunken: #f2f0ea; --accent: #1f6f5c; --accent-soft: #e3f1ec; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #16181b; --surface: #1d2024; --text: #e6e6e3; --muted: #a2a7ad; --line: #30343a; --sunken: #25292e; --accent: #6cc4a8; --accent-soft: #1f3a32; } }
+:root[data-theme="dark"] { --bg: #16181b; --surface: #1d2024; --text: #e6e6e3; --muted: #a2a7ad; --line: #30343a; --sunken: #25292e; --accent: #6cc4a8; --accent-soft: #1f3a32; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+.top { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 8px; }
+.top nav { font-size: 13px; margin-bottom: 10px; }
+.eyebrow { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+.path { font: 600 18px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; margin: 4px 0 8px; overflow-wrap: anywhere; }
+.meta { display: grid; gap: 4px; font-size: 13.5px; color: var(--muted); }
+.meta b { color: var(--text); font-weight: 600; }
+.note { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-top: 10px; }
+a { color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.4; margin: 1.6em 0 .5em; }
+h1 { font-size: 24px; } h2 { font-size: 20px; border-bottom: 1px solid var(--line); padding-bottom: 4px; } h3 { font-size: 17px; } h4 { font-size: 15px; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; background: var(--sunken); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--sunken); border-radius: 8px; padding: 12px 14px; overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: 13px; }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); text-align: center; }
+table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--sunken); }
+blockquote { margin: 1em 0; padding: 4px 14px; border-left: 4px solid var(--line); color: var(--muted); }
+li > input[type="checkbox"] { margin-right: 6px; }
+hr { border: 0; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <nav><a href="../../../index.html">← サンプル一覧</a></nav>
+    <div class="eyebrow">cc-sdd v3.1.0 · 生成ファイルのサンプル</div>
+    <div class="path">.kiro/specs/password-reset/tasks.md</div>
+    <div class="meta">
+      <div><b>作るコマンド</b>：/kiro-spec-tasks（/kiro-impl が [x] を付ける）</div>
+      <div><b>見どころ</b>：_Requirements:_・_Boundary:_・(P) の付き方、完了済みの [x]、末尾の Implementation Notes。</div>
+    </div>
+    <div class="note">これは cc-sdd が生成するファイルのサンプルを、読みやすく表示したものです。実際のプロジェクトでは、上のパスに同じ内容の Markdown ファイルとして置かれます。</div>
+  </header>
+  <main id="content"><pre># Implementation Plan
+
+- [x] 1. 基盤: トークン保存用のスキーマとテスト環境
+- [x] 1.1 再設定トークンを保存できるようにする
+  - トークン・有効期限・使用済みフラグを保持する
+  - マイグレーション適用後、テストからトークンを保存・取得できる
+  - _Requirements: 1.1_
+
+- [ ] 2. コア機能
+- [x] 2.1 (P) リンク発行フロー
+  - 発行したトークンは 30 分間だけ有効と判定され、DB にはハッシュ値だけが残る
+  - 同じユーザーに再発行すると、それ以前のトークンが無効と判定される
+  - _Boundary: TokenService_
+  - _Requirements: 1.1, 1.3_
+- [ ] 2.2 (P) 再設定の流れ
+  - 登録済みのメールアドレスで要求すると再設定メールが送られ、未登録でも同じ結果が返る
+  - 有効なトークンで送信するとパスワードが更新され、期限切れ・使用済み・規則違反のときは理由が返る
+  - 再設定後、そのユーザーのセッションがすべて削除されている
+  - TokenService は design.md のインターフェースどおりのテスト用実装に置き換えて検証できる
+  - _Boundary: PasswordResetService_
+  - _Requirements: 1.1, 1.2, 2.1, 2.2, 2.3, 2.4_
+
+- [ ] 3. 統合: 画面とメール
+- [ ] 3.1 リンク要求画面と新パスワード入力画面を用意する
+  - ログイン画面から「パスワードを忘れた場合」でリンク要求画面に移動できる
+  - メールのリンクを開くと新パスワード入力画面が表示され、送信結果に応じたメッセージが出る
+  - _Requirements: 1.2, 2.2, 2.3_
+
+- [ ] 4. 検証
+- [ ] 4.1 再設定の一連の流れを E2E テストで確認する
+  - リンク要求からメールのリンクを開き、新しいパスワードでログインできるところまでが自動テストで通る
+  - _Requirements: 1.1, 2.1_
+
+## Implementation Notes
+- 1.1: Prisma のマイグレーション名は `add_password_reset_tokens`。テスト DB には `pnpm db:test:reset` で適用する
+- 2.1: MailService のテスト用モックは `src/lib/mail/testing.ts` の `createMailOutbox()` を使う（送信内容を配列で確認できる）
+</pre></main>
+</div>
+<script>
+const SRC = "# Implementation Plan\n\n- [x] 1. 基盤: トークン保存用のスキーマとテスト環境\n- [x] 1.1 再設定トークンを保存できるようにする\n  - トークン・有効期限・使用済みフラグを保持する\n  - マイグレーション適用後、テストからトークンを保存・取得できる\n  - _Requirements: 1.1_\n\n- [ ] 2. コア機能\n- [x] 2.1 (P) リンク発行フロー\n  - 発行したトークンは 30 分間だけ有効と判定され、DB にはハッシュ値だけが残る\n  - 同じユーザーに再発行すると、それ以前のトークンが無効と判定される\n  - _Boundary: TokenService_\n  - _Requirements: 1.1, 1.3_\n- [ ] 2.2 (P) 再設定の流れ\n  - 登録済みのメールアドレスで要求すると再設定メールが送られ、未登録でも同じ結果が返る\n  - 有効なトークンで送信するとパスワードが更新され、期限切れ・使用済み・規則違反のときは理由が返る\n  - 再設定後、そのユーザーのセッションがすべて削除されている\n  - TokenService は design.md のインターフェースどおりのテスト用実装に置き換えて検証できる\n  - _Boundary: PasswordResetService_\n  - _Requirements: 1.1, 1.2, 2.1, 2.2, 2.3, 2.4_\n\n- [ ] 3. 統合: 画面とメール\n- [ ] 3.1 リンク要求画面と新パスワード入力画面を用意する\n  - ログイン画面から「パスワードを忘れた場合」でリンク要求画面に移動できる\n  - メールのリンクを開くと新パスワード入力画面が表示され、送信結果に応じたメッセージが出る\n  - _Requirements: 1.2, 2.2, 2.3_\n\n- [ ] 4. 検証\n- [ ] 4.1 再設定の一連の流れを E2E テストで確認する\n  - リンク要求からメールのリンクを開き、新しいパスワードでログインできるところまでが自動テストで通る\n  - _Requirements: 1.1, 2.1_\n\n## Implementation Notes\n- 1.1: Prisma のマイグレーション名は `add_password_reset_tokens`。テスト DB には `pnpm db:test:reset` で適用する\n- 2.1: MailService のテスト用モックは `src/lib/mail/testing.ts` の `createMailOutbox()` を使う（送信内容を配列で確認できる）\n";
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+// 読み込みに失敗したときは、上の <pre> に元の Markdown がそのまま表示される
+if (window.marked) {
+  const escapeHtml = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  marked.use({ renderer: { code(code, lang) { return lang === "mermaid" ? '<pre class="mermaid">' + escapeHtml(code) + "</pre>" : false; } } });
+  document.getElementById("content").innerHTML = marked.parse(SRC);
+  if (document.querySelector("pre.mermaid")) {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js";
+    s.onload = () => {
+      const t = document.documentElement.dataset.theme;
+      const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+      mermaid.run({ querySelector: "pre.mermaid" });
+    };
+    document.head.appendChild(s);
+  }
+}
+</script>
+</body>
+</html>

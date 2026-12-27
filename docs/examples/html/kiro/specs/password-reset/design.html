@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>design.md（サンプル）</title>
+<style>
+:root { --bg: #fbfaf7; --surface: #ffffff; --text: #1f2328; --muted: #5d636b; --line: #e3e0d8; --sunken: #f2f0ea; --accent: #1f6f5c; --accent-soft: #e3f1ec; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #16181b; --surface: #1d2024; --text: #e6e6e3; --muted: #a2a7ad; --line: #30343a; --sunken: #25292e; --accent: #6cc4a8; --accent-soft: #1f3a32; } }
+:root[data-theme="dark"] { --bg: #16181b; --surface: #1d2024; --text: #e6e6e3; --muted: #a2a7ad; --line: #30343a; --sunken: #25292e; --accent: #6cc4a8; --accent-soft: #1f3a32; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+.top { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 8px; }
+.top nav { font-size: 13px; margin-bottom: 10px; }
+.eyebrow { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+.path { font: 600 18px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; margin: 4px 0 8px; overflow-wrap: anywhere; }
+.meta { display: grid; gap: 4px; font-size: 13.5px; color: var(--muted); }
+.meta b { color: var(--text); font-weight: 600; }
+.note { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-top: 10px; }
+a { color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.4; margin: 1.6em 0 .5em; }
+h1 { font-size: 24px; } h2 { font-size: 20px; border-bottom: 1px solid var(--line); padding-bottom: 4px; } h3 { font-size: 17px; } h4 { font-size: 15px; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; background: var(--sunken); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--sunken); border-radius: 8px; padding: 12px 14px; overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: 13px; }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); text-align: center; }
+table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--sunken); }
+blockquote { margin: 1em 0; padding: 4px 14px; border-left: 4px solid var(--line); color: var(--muted); }
+li > input[type="checkbox"] { margin-right: 6px; }
+hr { border: 0; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <nav><a href="../../../index.html">← サンプル一覧</a></nav>
+    <div class="eyebrow">cc-sdd v3.1.0 · 生成ファイルのサンプル</div>
+    <div class="path">.kiro/specs/password-reset/design.md</div>
+    <div class="meta">
+      <div><b>作るコマンド</b>：/kiro-spec-design</div>
+      <div><b>見どころ</b>：Boundary Commitments、File Structure Plan、要件 ID との対応表、TokenService。</div>
+    </div>
+    <div class="note">これは cc-sdd が生成するファイルのサンプルを、読みやすく表示したものです。実際のプロジェクトでは、上のパスに同じ内容の Markdown ファイルとして置かれます。</div>
+  </header>
+  <main id="content"><pre># Design Document
+
+## Overview
+**Purpose**: パスワードを忘れたユーザーに、サポートを介さずにログインを回復する手段を提供する。
+**Users**: TaskBoard の登録ユーザーが、ログインできなくなったときに使う。
+**Impact**: ログイン画面に再設定への導線を追加し、再設定トークンを保存するテーブルを 1 つ追加する。
+
+### Goals
+- 登録済みメールアドレスに、30 分有効の再設定リンクを送れる
+- リンクから新しいパスワードを設定し、そのままログインできる
+- 登録の有無を外部から推測できない
+
+### Non-Goals
+- SMS や秘密の質問による本人確認
+- 管理者による強制リセット
+- 期限切れトークンの定期削除（運用で扱う）
+
+## Boundary Commitments
+
+### This Spec Owns
+- 再設定トークンの発行・検証・失効
+- 新しいパスワードの検証と保存
+- 再設定用の 2 画面（リンク要求画面、新パスワード入力画面）
+- `password_reset_tokens` テーブル
+
+### Out of Boundary
+- メール送信の仕組み自体（既存 MailService を利用）
+- ログイン処理とセッションの仕組み（既存の `revokeAllSessions` を呼ぶだけ）
+- パスワードの規則の内容（既存の `passwordSchema` を使う）
+
+### Allowed Dependencies
+- `src/lib/mail/` の MailService
+- `src/features/auth/` が公開する `revokeAllSessions`、`passwordSchema`、`hashPassword`
+- `src/lib/db` の Prisma クライアント
+
+### Revalidation Triggers
+- MailService の送信インターフェースが変わったとき
+- セッションの仕組みが変わったとき（2 段階認証の導入など）
+- `passwordSchema` の規則が変わったとき
+
+## Architecture
+
+### Existing Architecture Analysis
+- 機能ごとに `src/features/&lt;機能名&gt;/` に分け、画面は `src/app/` から呼ぶだけにする（steering/structure.md）
+- メール送信は MailService 経由に限定されている（steering/tech.md）
+
+### Architecture Pattern &amp; Boundary Map
+
+```mermaid
+flowchart LR
+    RequestPage[リンク要求画面] --&gt; ResetService[PasswordResetService]
+    ResetPage[新パスワード入力画面] --&gt; ResetService
+    ResetService --&gt; TokenService
+    ResetService --&gt; Mail[MailService]
+    ResetService --&gt; Auth[auth 機能]
+    TokenService --&gt; DB[password_reset_tokens]
+```
+
+**Architecture Integration**:
+- Selected pattern: 既存の feature-first 構成に、新しい機能モジュール `password-reset` を追加する
+- Domain/feature boundaries: トークンの状態管理は TokenService だけが行い、画面からは直接触らない
+- Existing patterns preserved: `app → features → lib` の依存方向
+- New components rationale: トークンの状態管理を 1 か所に集めるため TokenService を分ける
+
+### Technology Stack
+
+| Layer | Choice / Version | Role in Feature | Notes |
+|-------|------------------|-----------------|-------|
+| Frontend / CLI | Next.js 15 App Router | 2 画面 | Server Action でフォームを送信 |
+| Backend / Services | TypeScript / Node.js 22 | トークン発行と再設定 | `crypto.randomBytes` を使用 |
+| Data / Storage | PostgreSQL 16 / Prisma | トークンの保存 | テーブルを 1 つ追加 |
+
+## File Structure Plan
+
+### Directory Structure
+```
+src/
+├── features/password-reset/
+│   ├── token.ts               # トークン生成と検証（TokenService）
+│   ├── reset.ts               # 再設定の流れ全体（PasswordResetService）
+│   ├── index.ts               # 画面から使う関数の公開
+│   └── *.test.ts              # 各ファイルの単体テスト
+└── app/
+    ├── forgot-password/page.tsx   # リンク要求画面
+    └── reset-password/page.tsx    # 新パスワード入力画面
+```
+
+### Modified Files
+- `prisma/schema.prisma` — `PasswordResetToken` モデルを追加
+- `src/app/login/page.tsx` — 「パスワードを忘れた場合」のリンクを追加
+- `src/lib/mail/templates/` — `password-reset` テンプレートを追加
+
+## Requirements Traceability
+
+| Requirement | Summary | Components | Interfaces | Flows |
+|-------------|---------|------------|------------|-------|
+| 1.1 | 30 分有効のリンクを送信 | TokenService, PasswordResetService | `issueToken`, `requestReset` | リンク要求 |
+| 1.2 | 未登録でも同じ画面 | PasswordResetService | `requestReset` | リンク要求 |
+| 1.3 | 古いリンクを無効化 | TokenService | `issueToken` | リンク要求 |
+| 2.1 | パスワード更新と使用済み化 | TokenService, PasswordResetService | `consumeToken`, `resetPassword` | 再設定 |
+| 2.2 | 期限切れ・使用済みの案内 | TokenService | `verifyToken` | 再設定 |
+| 2.3 | 規則違反の表示 | PasswordResetService | `resetPassword` | 再設定 |
+| 2.4 | 既存ログイン状態の終了 | PasswordResetService | `resetPassword` | 再設定 |
+
+## Components and Interfaces
+
+| Component | Domain/Layer | Intent | Req Coverage | Key Dependencies (P0/P1) | Contracts |
+|-----------|--------------|--------|--------------|--------------------------|-----------|
+| TokenService | password-reset / Service | トークンの発行・検証・失効 | 1.1, 1.3, 2.1, 2.2 | Prisma (P0) | Service, State |
+| PasswordResetService | password-reset / Service | 再設定の流れ全体 | 1.1, 1.2, 2.1, 2.3, 2.4 | TokenService (P0), MailService (P0), auth (P0) | Service |
+| ForgotPasswordPage | app / UI | リンク要求フォーム | 1.2 | PasswordResetService (P0) | — |
+| ResetPasswordPage | app / UI | 新パスワード入力フォーム | 2.2, 2.3 | PasswordResetService (P0) | — |
+
+### password-reset / Service
+
+#### TokenService
+
+| Field | Detail |
+|-------|--------|
+| Intent | 再設定トークンの発行・検証・失効を担う（`token.ts`） |
+| Requirements | 1.1, 1.3, 2.1, 2.2 |
+
+**Responsibilities &amp; Constraints**
+- トークンの平文は発行時に 1 回だけ返し、DB にはハッシュ値だけを保存する
+- 新しいトークンを発行するとき、同じユーザーの未使用トークンをすべて失効させる
+
+**Contracts**: Service [x] / API [ ] / Event [ ] / Batch [ ] / State [x]
+
+##### Service Interface
+```typescript
+interface TokenService {
+  issueToken(userId: string): Promise&lt;{ token: string; expiresAt: Date }&gt;;
+  verifyToken(token: string): Promise&lt;Result&lt;{ userId: string }, 'expired' | 'used' | 'not_found'&gt;&gt;;
+  consumeToken(token: string): Promise&lt;void&gt;;
+}
+```
+- Preconditions: `userId` は存在するユーザーである
+- Postconditions: `issueToken` のあと、そのユーザーの有効なトークンは 1 つだけになる
+- Invariants: 平文のトークンは DB に保存されない
+
+#### PasswordResetService
+
+| Field | Detail |
+|-------|--------|
+| Intent | リンク要求から新パスワード設定までの流れをまとめる（`reset.ts`） |
+| Requirements | 1.1, 1.2, 2.1, 2.3, 2.4 |
+
+**Contracts**: Service [x] / API [ ] / Event [ ] / Batch [ ] / State [ ]
+
+##### Service Interface
+```typescript
+interface PasswordResetService {
+  requestReset(email: string): Promise&lt;void&gt;;
+  resetPassword(token: string, newPassword: string): Promise&lt;Result&lt;void, ResetError&gt;&gt;;
+}
+```
+- `requestReset` は登録の有無にかかわらず同じ結果を返し、例外も投げない（1.2）
+
+## Data Models
+
+### Physical Data Model
+
+| Column | Type | Notes |
+|--------|------|-------|
+| id | uuid | 主キー |
+| user_id | uuid | `users.id` への外部キー |
+| token_hash | char(64) | SHA-256 の 16 進表記。一意 |
+| expires_at | timestamptz | 発行から 30 分後 |
+| used_at | timestamptz | 使用済みなら日時、未使用なら NULL |
+
+## Error Handling
+
+### Error Categories and Responses
+**User Errors** (4xx): 期限切れ・使用済みのリンク → 新しいリンクの要求を促す（2.2）。規則違反のパスワード → 満たしていない規則を表示（2.3）
+**System Errors** (5xx): メール送信の失敗 → ログに記録し、利用者には登録済みの場合と同じ画面を表示する（1.2 を守るため）
+
+## Testing Strategy
+
+- Unit Tests: トークンの発行と失効、期限切れの判定、使用済みの判定、`requestReset` が未登録でも同じ結果を返すこと
+- Integration Tests: リンク要求からメール送信まで、再設定後にセッションがすべて削除されること
+- E2E/UI Tests: リンク要求 → メールのリンクを開く → 新パスワード設定 → ログイン
+
+## Optional Sections
+
+### Security Considerations
+- トークンは 32 バイトの乱数。DB にはハッシュ値だけを保存する
+- 同じメールアドレスへのリンク要求は 1 分に 1 回までに制限する
+</pre></main>
+</div>
+<script>
+const SRC = "# Design Document\n\n## Overview\n**Purpose**: パスワードを忘れたユーザーに、サポートを介さずにログインを回復する手段を提供する。\n**Users**: TaskBoard の登録ユーザーが、ログインできなくなったときに使う。\n**Impact**: ログイン画面に再設定への導線を追加し、再設定トークンを保存するテーブルを 1 つ追加する。\n\n### Goals\n- 登録済みメールアドレスに、30 分有効の再設定リンクを送れる\n- リンクから新しいパスワードを設定し、そのままログインできる\n- 登録の有無を外部から推測できない\n\n### Non-Goals\n- SMS や秘密の質問による本人確認\n- 管理者による強制リセット\n- 期限切れトークンの定期削除（運用で扱う）\n\n## Boundary Commitments\n\n### This Spec Owns\n- 再設定トークンの発行・検証・失効\n- 新しいパスワードの検証と保存\n- 再設定用の 2 画面（リンク要求画面、新パスワード入力画面）\n- `password_reset_tokens` テーブル\n\n### Out of Boundary\n- メール送信の仕組み自体（既存 MailService を利用）\n- ログイン処理とセッションの仕組み（既存の `revokeAllSessions` を呼ぶだけ）\n- パスワードの規則の内容（既存の `passwordSchema` を使う）\n\n### Allowed Dependencies\n- `src/lib/mail/` の MailService\n- `src/features/auth/` が公開する `revokeAllSessions`、`passwordSchema`、`hashPassword`\n- `src/lib/db` の Prisma クライアント\n\n### Revalidation Triggers\n- MailService の送信インターフェースが変わったとき\n- セッションの仕組みが変わったとき（2 段階認証の導入など）\n- `passwordSchema` の規則が変わったとき\n\n## Architecture\n\n### Existing Architecture Analysis\n- 機能ごとに `src/features/\u003c機能名>/` に分け、画面は `src/app/` から呼ぶだけにする（steering/structure.md）\n- メール送信は MailService 経由に限定されている（steering/tech.md）\n\n### Architecture Pattern & Boundary Map\n\n```mermaid\nflowchart LR\n    RequestPage[リンク要求画面] --> ResetService[PasswordResetService]\n    ResetPage[新パスワード入力画面] --> ResetService\n    ResetService --> TokenService\n    ResetService --> Mail[MailService]\n    ResetService --> Auth[auth 機能]\n    TokenService --> DB[password_reset_tokens]\n```\n\n**Architecture Integration**:\n- Selected pattern: 既存の feature-first 構成に、新しい機能モジュール `password-reset` を追加する\n- Domain/feature boundaries: トークンの状態管理は TokenService だけが行い、画面からは直接触らない\n- Existing patterns preserved: `app → features → lib` の依存方向\n- New components rationale: トークンの状態管理を 1 か所に集めるため TokenService を分ける\n\n### Technology Stack\n\n| Layer | Choice / Version | Role in Feature | Notes |\n|-------|------------------|-----------------|-------|\n| Frontend / CLI | Next.js 15 App Router | 2 画面 | Server Action でフォームを送信 |\n| Backend / Services | TypeScript / Node.js 22 | トークン発行と再設定 | `crypto.randomBytes` を使用 |\n| Data / Storage | PostgreSQL 16 / Prisma | トークンの保存 | テーブルを 1 つ追加 |\n\n## File Structure Plan\n\n### Directory Structure\n```\nsrc/\n├── features/password-reset/\n│   ├── token.ts               # トークン生成と検証（TokenService）\n│   ├── reset.ts               # 再設定の流れ全体（PasswordResetService）\n│   ├── index.ts               # 画面から使う関数の公開\n│   └── *.test.ts              # 各ファイルの単体テスト\n└── app/\n    ├── forgot-password/page.tsx   # リンク要求画面\n    └── reset-password/page.tsx    # 新パスワード入力画面\n```\n\n### Modified Files\n- `prisma/schema.prisma` — `PasswordResetToken` モデルを追加\n- `src/app/login/page.tsx` — 「パスワードを忘れた場合」のリンクを追加\n- `src/lib/mail/templates/` — `password-reset` テンプレートを追加\n\n## Requirements Traceability\n\n| Requirement | Summary | Components | Interfaces | Flows |\n|-------------|---------|------------|------------|-------|\n| 1.1 | 30 分有効のリンクを送信 | TokenService, PasswordResetService | `issueToken`, `requestReset` | リンク要求 |\n| 1.2 | 未登録でも同じ画面 | PasswordResetService | `requestReset` | リンク要求 |\n| 1.3 | 古いリンクを無効化 | TokenService | `issueToken` | リンク要求 |\n| 2.1 | パスワード更新と使用済み化 | TokenService, PasswordResetService | `consumeToken`, `resetPassword` | 再設定 |\n| 2.2 | 期限切れ・使用済みの案内 | TokenService | `verifyToken` | 再設定 |\n| 2.3 | 規則違反の表示 | PasswordResetService | `resetPassword` | 再設定 |\n| 2.4 | 既存ログイン状態の終了 | PasswordResetService | `resetPassword` | 再設定 |\n\n## Components and Interfaces\n\n| Component | Domain/Layer | Intent | Req Coverage | Key Dependencies (P0/P1) | Contracts |\n|-----------|--------------|--------|--------------|--------------------------|-----------|\n| TokenService | password-reset / Service | トークンの発行・検証・失効 | 1.1, 1.3, 2.1, 2.2 | Prisma (P0) | Service, State |\n| PasswordResetService | password-reset / Service | 再設定の流れ全体 | 1.1, 1.2, 2.1, 2.3, 2.4 | TokenService (P0), MailService (P0), auth (P0) | Service |\n| ForgotPasswordPage | app / UI | リンク要求フォーム | 1.2 | PasswordResetService (P0) | — |\n| ResetPasswordPage | app / UI | 新パスワード入力フォーム | 2.2, 2.3 | PasswordResetService (P0) | — |\n\n### password-reset / Service\n\n#### TokenService\n\n| Field | Detail |\n|-------|--------|\n| Intent | 再設定トークンの発行・検証・失効を担う（`token.ts`） |\n| Requirements | 1.1, 1.3, 2.1, 2.2 |\n\n**Responsibilities & Constraints**\n- トークンの平文は発行時に 1 回だけ返し、DB にはハッシュ値だけを保存する\n- 新しいトークンを発行するとき、同じユーザーの未使用トークンをすべて失効させる\n\n**Contracts**: Service [x] / API [ ] / Event [ ] / Batch [ ] / State [x]\n\n##### Service Interface\n```typescript\ninterface TokenService {\n  issueToken(userId: string): Promise\u003c{ token: string; expiresAt: Date }>;\n  verifyToken(token: string): Promise\u003cResult\u003c{ userId: string }, 'expired' | 'used' | 'not_found'>>;\n  consumeToken(token: string): Promise\u003cvoid>;\n}\n```\n- Preconditions: `userId` は存在するユーザーである\n- Postconditions: `issueToken` のあと、そのユーザーの有効なトークンは 1 つだけになる\n- Invariants: 平文のトークンは DB に保存されない\n\n#### PasswordResetService\n\n| Field | Detail |\n|-------|--------|\n| Intent | リンク要求から新パスワード設定までの流れをまとめる（`reset.ts`） |\n| Requirements | 1.1, 1.2, 2.1, 2.3, 2.4 |\n\n**Contracts**: Service [x] / API [ ] / Event [ ] / Batch [ ] / State [ ]\n\n##### Service Interface\n```typescript\ninterface PasswordResetService {\n  requestReset(email: string): Promise\u003cvoid>;\n  resetPassword(token: string, newPassword: string): Promise\u003cResult\u003cvoid, ResetError>>;\n}\n```\n- `requestReset` は登録の有無にかかわらず同じ結果を返し、例外も投げない（1.2）\n\n## Data Models\n\n### Physical Data Model\n\n| Column | Type | Notes |\n|--------|------|-------|\n| id | uuid | 主キー |\n| user_id | uuid | `users.id` への外部キー |\n| token_hash | char(64) | SHA-256 の 16 進表記。一意 |\n| expires_at | timestamptz | 発行から 30 分後 |\n| used_at | timestamptz | 使用済みなら日時、未使用なら NULL |\n\n## Error Handling\n\n### Error Categories and Responses\n**User Errors** (4xx): 期限切れ・使用済みのリンク → 新しいリンクの要求を促す（2.2）。規則違反のパスワード → 満たしていない規則を表示（2.3）\n**System Errors** (5xx): メール送信の失敗 → ログに記録し、利用者には登録済みの場合と同じ画面を表示する（1.2 を守るため）\n\n## Testing Strategy\n\n- Unit Tests: トークンの発行と失効、期限切れの判定、使用済みの判定、`requestReset` が未登録でも同じ結果を返すこと\n- Integration Tests: リンク要求からメール送信まで、再設定後にセッションがすべて削除されること\n- E2E/UI Tests: リンク要求 → メールのリンクを開く → 新パスワード設定 → ログイン\n\n## Optional Sections\n\n### Security Considerations\n- トークンは 32 バイトの乱数。DB にはハッシュ値だけを保存する\n- 同じメールアドレスへのリンク要求は 1 分に 1 回までに制限する\n";
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+// 読み込みに失敗したときは、上の <pre> に元の Markdown がそのまま表示される
+if (window.marked) {
+  const escapeHtml = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  marked.use({ renderer: { code(code, lang) { return lang === "mermaid" ? '<pre class="mermaid">' + escapeHtml(code) + "</pre>" : false; } } });
+  document.getElementById("content").innerHTML = marked.parse(SRC);
+  if (document.querySelector("pre.mermaid")) {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js";
+    s.onload = () => {
+      const t = document.documentElement.dataset.theme;
+      const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+      mermaid.run({ querySelector: "pre.mermaid" });
+    };
+    document.head.appendChild(s);
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>cc-sdd サンプル一覧</title>
+<style>
+:root { --bg: #fbfaf7; --surface: #ffffff; --text: #1f2328; --muted: #5d636b; --line: #e3e0d8; --sunken: #f2f0ea; --accent: #1f6f5c; --accent-soft: #e3f1ec; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #16181b; --surface: #1d2024; --text: #e6e6e3; --muted: #a2a7ad; --line: #30343a; --sunken: #25292e; --accent: #6cc4a8; --accent-soft: #1f3a32; } }
+:root[data-theme="dark"] { --bg: #16181b; --surface: #1d2024; --text: #e6e6e3; --muted: #a2a7ad; --line: #30343a; --sunken: #25292e; --accent: #6cc4a8; --accent-soft: #1f3a32; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+.top { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 8px; }
+.top nav { font-size: 13px; margin-bottom: 10px; }
+.eyebrow { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+.path { font: 600 18px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; margin: 4px 0 8px; overflow-wrap: anywhere; }
+.meta { display: grid; gap: 4px; font-size: 13.5px; color: var(--muted); }
+.meta b { color: var(--text); font-weight: 600; }
+.note { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-top: 10px; }
+a { color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.4; margin: 1.6em 0 .5em; }
+h1 { font-size: 24px; } h2 { font-size: 20px; border-bottom: 1px solid var(--line); padding-bottom: 4px; } h3 { font-size: 17px; } h4 { font-size: 15px; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; background: var(--sunken); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--sunken); border-radius: 8px; padding: 12px 14px; overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: 13px; }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); text-align: center; }
+table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--sunken); }
+blockquote { margin: 1em 0; padding: 4px 14px; border-left: 4px solid var(--line); color: var(--muted); }
+li > input[type="checkbox"] { margin-right: 6px; }
+hr { border: 0; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    
+    <div class="eyebrow">cc-sdd v3.1.0 · 生成ファイルのサンプル</div>
+    <div class="path">docs/examples/README.md</div>
+    <div class="meta">
+      
+      <div><b>見どころ</b>：サンプル全体の舞台設定と、ファイルの一覧です。</div>
+    </div>
+    
+  </header>
+  <main id="content"><pre># cc-sdd 生成ファイルのサンプル
+
+ここにあるファイルは、cc-sdd が生成するファイルの **サンプル** です。架空の Web アプリに「パスワード再設定機能」を追加する場合を例に、各コマンドを実行するとどんなファイルができるかを示しています。ファイルの構成と書式は、cc-sdd v3.1.0 のテンプレートとスキルの規則に沿っています。
+
+- 説明: [workflow.md](../../workflow.html)（5 章がこのサンプルの流れに対応します）、skills.md
+- テンプレート本体: `.kiro/settings/templates/`
+
+&gt; このディレクトリは本物の `.kiro/` と同じ構成にしてありますが、`docs/examples/` の下にあるので cc-sdd のコマンドからは参照されません。
+
+## 舞台設定
+
+- **アプリ**: 小規模チーム向けのタスク管理 Web アプリ「TaskBoard」（Next.js 15 / TypeScript / PostgreSQL）
+- **1 つ目の依頼**: 「パスワードを忘れたユーザーが自分で再設定できるようにしたい」→ `/kiro-discovery` がパス C（spec 1 つ）と判定 → spec `password-reset`
+- **2 つ目の依頼**（password-reset の完成後）: 「2 段階認証とログイン履歴も追加したい」→ パス D（複数の spec に分ける）と判定 → `roadmap.md` と 2 つの `brief.md`
+
+## ファイル一覧
+
+### steering（プロジェクト全体で 1 セット）
+
+| ファイル | 作るコマンド | 見どころ |
+|---|---|---|
+| [product.md](kiro/steering/product.html) | `/kiro-steering` | 何のためのアプリか。機能の全リストではなく目的を書く |
+| [tech.md](kiro/steering/tech.html) | `/kiro-steering` | 技術スタックと「メールは MailService 経由」などの決めごと |
+| [structure.md](kiro/steering/structure.html) | `/kiro-steering` | ディレクトリの分け方と命名のパターン |
+| [roadmap.md](kiro/steering/roadmap.html) | `/kiro-discovery`（パス D） | 2 つ目の依頼を 2 つの spec に分けた全体計画。`## Specs (dependency order)` が依存順の一覧 |
+
+### spec `password-reset`（実装の途中の状態）
+
+タスクを承認して `/kiro-impl` を実行し、タスク 1.1 と 2.1 まで終わった時点のファイルです。
+
+| ファイル | 作るコマンド | 見どころ |
+|---|---|---|
+| [brief.md](kiro/specs/password-reset/brief.html) | `/kiro-discovery` | 誰が何に困っているか、範囲（In / Out）、境界の候補 |
+| [spec.json](kiro/specs/password-reset/spec.html) | `/kiro-spec-init`（以降のコマンドが更新） | `phase` は `tasks-generated`、`approvals` はすべて `true`。`ready_for_implementation` は `false` のまま |
+| [requirements.md](kiro/specs/password-reset/requirements.html) | `/kiro-spec-requirements` | EARS 形式の受け入れ基準。番号 1.1〜2.4 が要件 ID |
+| [research.md](kiro/specs/password-reset/research.html) | `/kiro-validate-gap`、`/kiro-spec-design` | 既存コードとのギャップ分析と、設計判断の理由 |
+| [design.md](kiro/specs/password-reset/design.html) | `/kiro-spec-design` | `Boundary Commitments`、`File Structure Plan`、要件 ID との対応表、`TokenService` |
+| [tasks.md](kiro/specs/password-reset/tasks.html) | `/kiro-spec-tasks`（`/kiro-impl` が `[x]` を付ける） | `_Requirements:_`・`_Boundary:_`・`(P)` の付き方、完了済みの `[x]`、末尾の `Implementation Notes` |
+
+### spec `two-factor-auth` と `login-history`（discovery の直後の状態）
+
+`roadmap.md` を作ったときに、spec ごとに `brief.md` だけが作られた状態です。`spec.json` などは、`/kiro-spec-init` を実行するまでできません。
+
+| ファイル | 作るコマンド | 見どころ |
+|---|---|---|
+| [two-factor-auth/brief.md](kiro/specs/two-factor-auth/brief.html) | `/kiro-discovery`（パス D） | `Out of Boundary` で、隣の spec `login-history` との分担を明記している |
+| [login-history/brief.md](kiro/specs/login-history/brief.html) | `/kiro-discovery`（パス D） | 上流（Upstream）に `two-factor-auth` を挙げている |
+
+## 見比べ方の例
+
+1. [requirements.md](kiro/specs/password-reset/requirements.html) の受け入れ基準 1.1 を読む
+2. [design.md](kiro/specs/password-reset/design.html) の `Requirements Traceability` で、1.1 を満たすコンポーネント（`TokenService`）を探す
+3. [tasks.md](kiro/specs/password-reset/tasks.html) で `_Requirements:_` に 1.1 を含むタスク（1.1、2.1、2.2）を探す
+
+これが [workflow.md の 1.2「具体例でたどるつながり」](../../workflow.html) の図を、実際のファイルでたどる手順です。
+
+## HTML 版について
+
+`html/` には、このディレクトリのサンプルをブラウザで読みやすく表示した HTML 版があります（入口は `html/index.html`）。サンプルを書き換えたら、次のコマンドで HTML 版を作り直してください。
+
+```bash
+node docs/examples/build-html.mjs
+```
+</pre></main>
+</div>
+<script>
+const SRC = "# cc-sdd 生成ファイルのサンプル\n\nここにあるファイルは、cc-sdd が生成するファイルの **サンプル** です。架空の Web アプリに「パスワード再設定機能」を追加する場合を例に、各コマンドを実行するとどんなファイルができるかを示しています。ファイルの構成と書式は、cc-sdd v3.1.0 のテンプレートとスキルの規則に沿っています。\n\n- 説明: [workflow.md](../../workflow.html)（5 章がこのサンプルの流れに対応します）、skills.md\n- テンプレート本体: `.kiro/settings/templates/`\n\n> このディレクトリは本物の `.kiro/` と同じ構成にしてありますが、`docs/examples/` の下にあるので cc-sdd のコマンドからは参照されません。\n\n## 舞台設定\n\n- **アプリ**: 小規模チーム向けのタスク管理 Web アプリ「TaskBoard」（Next.js 15 / TypeScript / PostgreSQL）\n- **1 つ目の依頼**: 「パスワードを忘れたユーザーが自分で再設定できるようにしたい」→ `/kiro-discovery` がパス C（spec 1 つ）と判定 → spec `password-reset`\n- **2 つ目の依頼**（password-reset の完成後）: 「2 段階認証とログイン履歴も追加したい」→ パス D（複数の spec に分ける）と判定 → `roadmap.md` と 2 つの `brief.md`\n\n## ファイル一覧\n\n### steering（プロジェクト全体で 1 セット）\n\n| ファイル | 作るコマンド | 見どころ |\n|---|---|---|\n| [product.md](kiro/steering/product.html) | `/kiro-steering` | 何のためのアプリか。機能の全リストではなく目的を書く |\n| [tech.md](kiro/steering/tech.html) | `/kiro-steering` | 技術スタックと「メールは MailService 経由」などの決めごと |\n| [structure.md](kiro/steering/structure.html) | `/kiro-steering` | ディレクトリの分け方と命名のパターン |\n| [roadmap.md](kiro/steering/roadmap.html) | `/kiro-discovery`（パス D） | 2 つ目の依頼を 2 つの spec に分けた全体計画。`## Specs (dependency order)` が依存順の一覧 |\n\n### spec `password-reset`（実装の途中の状態）\n\nタスクを承認して `/kiro-impl` を実行し、タスク 1.1 と 2.1 まで終わった時点のファイルです。\n\n| ファイル | 作るコマンド | 見どころ |\n|---|---|---|\n| [brief.md](kiro/specs/password-reset/brief.html) | `/kiro-discovery` | 誰が何に困っているか、範囲（In / Out）、境界の候補 |\n| [spec.json](kiro/specs/password-reset/spec.html) | `/kiro-spec-init`（以降のコマンドが更新） | `phase` は `tasks-generated`、`approvals` はすべて `true`。`ready_for_implementation` は `false` のまま |\n| [requirements.md](kiro/specs/password-reset/requirements.html) | `/kiro-spec-requirements` | EARS 形式の受け入れ基準。番号 1.1〜2.4 が要件 ID |\n| [research.md](kiro/specs/password-reset/research.html) | `/kiro-validate-gap`、`/kiro-spec-design` | 既存コードとのギャップ分析と、設計判断の理由 |\n| [design.md](kiro/specs/password-reset/design.html) | `/kiro-spec-design` | `Boundary Commitments`、`File Structure Plan`、要件 ID との対応表、`TokenService` |\n| [tasks.md](kiro/specs/password-reset/tasks.html) | `/kiro-spec-tasks`（`/kiro-impl` が `[x]` を付ける） | `_Requirements:_`・`_Boundary:_`・`(P)` の付き方、完了済みの `[x]`、末尾の `Implementation Notes` |\n\n### spec `two-factor-auth` と `login-history`（discovery の直後の状態）\n\n`roadmap.md` を作ったときに、spec ごとに `brief.md` だけが作られた状態です。`spec.json` などは、`/kiro-spec-init` を実行するまでできません。\n\n| ファイル | 作るコマンド | 見どころ |\n|---|---|---|\n| [two-factor-auth/brief.md](kiro/specs/two-factor-auth/brief.html) | `/kiro-discovery`（パス D） | `Out of Boundary` で、隣の spec `login-history` との分担を明記している |\n| [login-history/brief.md](kiro/specs/login-history/brief.html) | `/kiro-discovery`（パス D） | 上流（Upstream）に `two-factor-auth` を挙げている |\n\n## 見比べ方の例\n\n1. [requirements.md](kiro/specs/password-reset/requirements.html) の受け入れ基準 1.1 を読む\n2. [design.md](kiro/specs/password-reset/design.html) の `Requirements Traceability` で、1.1 を満たすコンポーネント（`TokenService`）を探す\n3. [tasks.md](kiro/specs/password-reset/tasks.html) で `_Requirements:_` に 1.1 を含むタスク（1.1、2.1、2.2）を探す\n\nこれが [workflow.md の 1.2「具体例でたどるつながり」](../../workflow.html) の図を、実際のファイルでたどる手順です。\n\n## HTML 版について\n\n`html/` には、このディレクトリのサンプルをブラウザで読みやすく表示した HTML 版があります（入口は `html/index.html`）。サンプルを書き換えたら、次のコマンドで HTML 版を作り直してください。\n\n```bash\nnode docs/examples/build-html.mjs\n```\n";
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+// 読み込みに失敗したときは、上の <pre> に元の Markdown がそのまま表示される
+if (window.marked) {
+  const escapeHtml = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  marked.use({ renderer: { code(code, lang) { return lang === "mermaid" ? '<pre class="mermaid">' + escapeHtml(code) + "</pre>" : false; } } });
+  document.getElementById("content").innerHTML = marked.parse(SRC);
+  if (document.querySelector("pre.mermaid")) {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js";
+    s.onload = () => {
+      const t = document.documentElement.dataset.theme;
+      const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+      mermaid.run({ querySelector: "pre.mermaid" });
+    };
+    document.head.appendChild(s);
+  }
+}
+</script>
+</body>
+</html>

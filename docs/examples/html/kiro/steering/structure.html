@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>structure.md（サンプル）</title>
+<style>
+:root { --bg: #fbfaf7; --surface: #ffffff; --text: #1f2328; --muted: #5d636b; --line: #e3e0d8; --sunken: #f2f0ea; --accent: #1f6f5c; --accent-soft: #e3f1ec; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #16181b; --surface: #1d2024; --text: #e6e6e3; --muted: #a2a7ad; --line: #30343a; --sunken: #25292e; --accent: #6cc4a8; --accent-soft: #1f3a32; } }
+:root[data-theme="dark"] { --bg: #16181b; --surface: #1d2024; --text: #e6e6e3; --muted: #a2a7ad; --line: #30343a; --sunken: #25292e; --accent: #6cc4a8; --accent-soft: #1f3a32; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+.top { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 8px; }
+.top nav { font-size: 13px; margin-bottom: 10px; }
+.eyebrow { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+.path { font: 600 18px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; margin: 4px 0 8px; overflow-wrap: anywhere; }
+.meta { display: grid; gap: 4px; font-size: 13.5px; color: var(--muted); }
+.meta b { color: var(--text); font-weight: 600; }
+.note { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-top: 10px; }
+a { color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.4; margin: 1.6em 0 .5em; }
+h1 { font-size: 24px; } h2 { font-size: 20px; border-bottom: 1px solid var(--line); padding-bottom: 4px; } h3 { font-size: 17px; } h4 { font-size: 15px; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; background: var(--sunken); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--sunken); border-radius: 8px; padding: 12px 14px; overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: 13px; }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); text-align: center; }
+table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--sunken); }
+blockquote { margin: 1em 0; padding: 4px 14px; border-left: 4px solid var(--line); color: var(--muted); }
+li > input[type="checkbox"] { margin-right: 6px; }
+hr { border: 0; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <nav><a href="../../index.html">← サンプル一覧</a></nav>
+    <div class="eyebrow">cc-sdd v3.1.0 · 生成ファイルのサンプル</div>
+    <div class="path">.kiro/steering/structure.md</div>
+    <div class="meta">
+      <div><b>作るコマンド</b>：/kiro-steering</div>
+      <div><b>見どころ</b>：ディレクトリの分け方と命名のパターン。</div>
+    </div>
+    <div class="note">これは cc-sdd が生成するファイルのサンプルを、読みやすく表示したものです。実際のプロジェクトでは、上のパスに同じ内容の Markdown ファイルとして置かれます。</div>
+  </header>
+  <main id="content"><pre># Project Structure
+
+## Organization Philosophy
+
+機能単位（feature-first）で整理する。1 つの機能に関するサーバー処理・型・テストは `src/features/&lt;機能名&gt;/` にまとめ、画面（ルーティング）だけを `src/app/` に置く。複数の機能から使う共通処理は `src/lib/` に置く。
+
+## Directory Patterns
+
+### Feature Modules
+**Location**: `/src/features/&lt;feature&gt;/`  
+**Purpose**: 機能ごとのビジネスロジック、DB アクセス、型、テスト  
+**Example**: `src/features/auth/session.ts`、`src/features/auth/session.test.ts`
+
+### Routes
+**Location**: `/src/app/`  
+**Purpose**: 画面と Route Handler。ロジックは持たず、`src/features/` を呼び出すだけにする  
+**Example**: `src/app/login/page.tsx`
+
+### Shared Libraries
+**Location**: `/src/lib/`  
+**Purpose**: メール送信、DB クライアント、ログなど、機能をまたいで使う基盤  
+**Example**: `src/lib/mail/mail-service.ts`
+
+## Naming Conventions
+
+- **Files**: kebab-case（`mail-service.ts`）
+- **Components**: PascalCase（`LoginForm`）
+- **Functions**: camelCase、動詞から始める（`issueToken`）
+
+## Import Organization
+
+```typescript
+import { prisma } from '@/lib/db'          // 共通基盤は絶対パス
+import { hashPassword } from './password'  // 同じ機能内は相対パス
+```
+
+**Path Aliases**:
+- `@/`: `src/`
+
+## Code Organization Principles
+
+- 依存の向きは `app → features → lib` の一方向。`lib` から `features` を import しない
+- 機能どうしは直接 import せず、公開する関数を `src/features/&lt;feature&gt;/index.ts` にまとめる
+
+---
+_Document patterns, not file trees. New files following patterns shouldn't require updates_
+</pre></main>
+</div>
+<script>
+const SRC = "# Project Structure\n\n## Organization Philosophy\n\n機能単位（feature-first）で整理する。1 つの機能に関するサーバー処理・型・テストは `src/features/\u003c機能名>/` にまとめ、画面（ルーティング）だけを `src/app/` に置く。複数の機能から使う共通処理は `src/lib/` に置く。\n\n## Directory Patterns\n\n### Feature Modules\n**Location**: `/src/features/\u003cfeature>/`  \n**Purpose**: 機能ごとのビジネスロジック、DB アクセス、型、テスト  \n**Example**: `src/features/auth/session.ts`、`src/features/auth/session.test.ts`\n\n### Routes\n**Location**: `/src/app/`  \n**Purpose**: 画面と Route Handler。ロジックは持たず、`src/features/` を呼び出すだけにする  \n**Example**: `src/app/login/page.tsx`\n\n### Shared Libraries\n**Location**: `/src/lib/`  \n**Purpose**: メール送信、DB クライアント、ログなど、機能をまたいで使う基盤  \n**Example**: `src/lib/mail/mail-service.ts`\n\n## Naming Conventions\n\n- **Files**: kebab-case（`mail-service.ts`）\n- **Components**: PascalCase（`LoginForm`）\n- **Functions**: camelCase、動詞から始める（`issueToken`）\n\n## Import Organization\n\n```typescript\nimport { prisma } from '@/lib/db'          // 共通基盤は絶対パス\nimport { hashPassword } from './password'  // 同じ機能内は相対パス\n```\n\n**Path Aliases**:\n- `@/`: `src/`\n\n## Code Organization Principles\n\n- 依存の向きは `app → features → lib` の一方向。`lib` から `features` を import しない\n- 機能どうしは直接 import せず、公開する関数を `src/features/\u003cfeature>/index.ts` にまとめる\n\n---\n_Document patterns, not file trees. New files following patterns shouldn't require updates_\n";
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+// 読み込みに失敗したときは、上の <pre> に元の Markdown がそのまま表示される
+if (window.marked) {
+  const escapeHtml = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  marked.use({ renderer: { code(code, lang) { return lang === "mermaid" ? '<pre class="mermaid">' + escapeHtml(code) + "</pre>" : false; } } });
+  document.getElementById("content").innerHTML = marked.parse(SRC);
+  if (document.querySelector("pre.mermaid")) {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js";
+    s.onload = () => {
+      const t = document.documentElement.dataset.theme;
+      const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+      mermaid.run({ querySelector: "pre.mermaid" });
+    };
+    document.head.appendChild(s);
+  }
+}
+</script>
+</body>
+</html>

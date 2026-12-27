@@ -4,7 +4,7 @@ cc-sdd（v3.1.0、Claude Code Skills 版）で開発を進めるときに、**�
 
 - 各スキルの詳しい説明: [skills.md](skills.md)
 - インストール方法: [installation.md](installation.md)
-- 生成ファイルのサンプル: [examples/](examples/README.md)（説明と現物を見比べられます）
+- 生成ファイルのサンプル: [examples/](examples/README.md)（説明と現物を見比べられます。ブラウザで読むなら [HTML 版](examples/html/index.html)）
 - 操作できる HTML 版: `workflow.html`（コマンドをクリックすると入出力の詳細が開きます）
 
 ---

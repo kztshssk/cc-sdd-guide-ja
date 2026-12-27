@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tech.md（サンプル）</title>
+<style>
+:root { --bg: #fbfaf7; --surface: #ffffff; --text: #1f2328; --muted: #5d636b; --line: #e3e0d8; --sunken: #f2f0ea; --accent: #1f6f5c; --accent-soft: #e3f1ec; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg: #16181b; --surface: #1d2024; --text: #e6e6e3; --muted: #a2a7ad; --line: #30343a; --sunken: #25292e; --accent: #6cc4a8; --accent-soft: #1f3a32; } }
+:root[data-theme="dark"] { --bg: #16181b; --surface: #1d2024; --text: #e6e6e3; --muted: #a2a7ad; --line: #30343a; --sunken: #25292e; --accent: #6cc4a8; --accent-soft: #1f3a32; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.75 system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", sans-serif; }
+.wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+.top { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 8px; }
+.top nav { font-size: 13px; margin-bottom: 10px; }
+.eyebrow { font-size: 12px; color: var(--muted); letter-spacing: .06em; }
+.path { font: 600 18px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; margin: 4px 0 8px; overflow-wrap: anywhere; }
+.meta { display: grid; gap: 4px; font-size: 13.5px; color: var(--muted); }
+.meta b { color: var(--text); font-weight: 600; }
+.note { background: var(--accent-soft); border-radius: 8px; padding: 8px 12px; font-size: 13px; margin-top: 10px; }
+a { color: var(--accent); }
+h1, h2, h3, h4 { line-height: 1.4; margin: 1.6em 0 .5em; }
+h1 { font-size: 24px; } h2 { font-size: 20px; border-bottom: 1px solid var(--line); padding-bottom: 4px; } h3 { font-size: 17px; } h4 { font-size: 15px; }
+code { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: .9em; background: var(--sunken); padding: 1px 5px; border-radius: 4px; }
+pre { background: var(--sunken); border-radius: 8px; padding: 12px 14px; overflow-x: auto; line-height: 1.55; }
+pre code { background: none; padding: 0; font-size: 13px; }
+pre.mermaid { background: var(--surface); border: 1px solid var(--line); text-align: center; }
+table { border-collapse: collapse; display: block; overflow-x: auto; max-width: 100%; font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+th { background: var(--sunken); }
+blockquote { margin: 1em 0; padding: 4px 14px; border-left: 4px solid var(--line); color: var(--muted); }
+li > input[type="checkbox"] { margin-right: 6px; }
+hr { border: 0; border-top: 1px solid var(--line); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <nav><a href="../../index.html">← サンプル一覧</a></nav>
+    <div class="eyebrow">cc-sdd v3.1.0 · 生成ファイルのサンプル</div>
+    <div class="path">.kiro/steering/tech.md</div>
+    <div class="meta">
+      <div><b>作るコマンド</b>：/kiro-steering</div>
+      <div><b>見どころ</b>：技術スタックと「メールは MailService 経由」などの決めごと。</div>
+    </div>
+    <div class="note">これは cc-sdd が生成するファイルのサンプルを、読みやすく表示したものです。実際のプロジェクトでは、上のパスに同じ内容の Markdown ファイルとして置かれます。</div>
+  </header>
+  <main id="content"><pre># Technology Stack
+
+## Architecture
+
+Next.js の App Router による単一の Web アプリケーション。画面とサーバー処理（Route Handler / Server Action）を同じリポジトリで管理し、データは PostgreSQL に保存する。外部サービスとの連携は `src/lib/` の共通モジュール経由に限定する。
+
+## Core Technologies
+
+- Next.js 15 (App Router) / TypeScript strict
+- **Runtime**: Node.js 22
+- **Database**: PostgreSQL 16（Prisma 経由でアクセス）
+- メール送信は既存の MailService 経由
+
+## Key Libraries
+
+- **Prisma**: スキーマ定義とマイグレーション、DB アクセス
+- **Zod**: 入力値の検証（フォームと API の両方で同じスキーマを使う）
+- **bcrypt**: パスワードのハッシュ化
+
+## Development Standards
+
+### Type Safety
+- TypeScript strict mode。`any` は使わない
+- 外部から来る値はすべて Zod で検証してから型を付ける
+
+### Code Quality
+- ESLint（next/core-web-vitals）と Prettier
+- 関数はサーバー専用（`server-only`）とクライアント用を分ける
+
+### Testing
+- 単体・結合テストは Vitest、E2E は Playwright
+- DB を使うテストは、テストごとにトランザクションを巻き戻す
+
+## Development Environment
+
+### Required Tools
+- Node.js 22、pnpm 9、Docker（ローカルの PostgreSQL 用）
+
+### Common Commands
+```bash
+# Dev: pnpm dev
+# Build: pnpm build
+# Test: pnpm test
+# E2E: pnpm test:e2e
+```
+
+## Key Technical Decisions
+
+- メール送信は必ず `MailService`（`src/lib/mail/`）を通す。各機能から SMTP やメール配信 API を直接呼ばない
+- 認証は自前のセッション（DB に保存するセッション ID と HttpOnly Cookie）。外部の認証サービスは使わない
+
+---
+_Document standards and patterns, not every dependency_
+</pre></main>
+</div>
+<script>
+const SRC = "# Technology Stack\n\n## Architecture\n\nNext.js の App Router による単一の Web アプリケーション。画面とサーバー処理（Route Handler / Server Action）を同じリポジトリで管理し、データは PostgreSQL に保存する。外部サービスとの連携は `src/lib/` の共通モジュール経由に限定する。\n\n## Core Technologies\n\n- Next.js 15 (App Router) / TypeScript strict\n- **Runtime**: Node.js 22\n- **Database**: PostgreSQL 16（Prisma 経由でアクセス）\n- メール送信は既存の MailService 経由\n\n## Key Libraries\n\n- **Prisma**: スキーマ定義とマイグレーション、DB アクセス\n- **Zod**: 入力値の検証（フォームと API の両方で同じスキーマを使う）\n- **bcrypt**: パスワードのハッシュ化\n\n## Development Standards\n\n### Type Safety\n- TypeScript strict mode。`any` は使わない\n- 外部から来る値はすべて Zod で検証してから型を付ける\n\n### Code Quality\n- ESLint（next/core-web-vitals）と Prettier\n- 関数はサーバー専用（`server-only`）とクライアント用を分ける\n\n### Testing\n- 単体・結合テストは Vitest、E2E は Playwright\n- DB を使うテストは、テストごとにトランザクションを巻き戻す\n\n## Development Environment\n\n### Required Tools\n- Node.js 22、pnpm 9、Docker（ローカルの PostgreSQL 用）\n\n### Common Commands\n```bash\n# Dev: pnpm dev\n# Build: pnpm build\n# Test: pnpm test\n# E2E: pnpm test:e2e\n```\n\n## Key Technical Decisions\n\n- メール送信は必ず `MailService`（`src/lib/mail/`）を通す。各機能から SMTP やメール配信 API を直接呼ばない\n- 認証は自前のセッション（DB に保存するセッション ID と HttpOnly Cookie）。外部の認証サービスは使わない\n\n---\n_Document standards and patterns, not every dependency_\n";
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script>
+// 読み込みに失敗したときは、上の <pre> に元の Markdown がそのまま表示される
+if (window.marked) {
+  const escapeHtml = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+  marked.use({ renderer: { code(code, lang) { return lang === "mermaid" ? '<pre class="mermaid">' + escapeHtml(code) + "</pre>" : false; } } });
+  document.getElementById("content").innerHTML = marked.parse(SRC);
+  if (document.querySelector("pre.mermaid")) {
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js";
+    s.onload = () => {
+      const t = document.documentElement.dataset.theme;
+      const dark = t === "dark" || (t !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+      mermaid.run({ querySelector: "pre.mermaid" });
+    };
+    document.head.appendChild(s);
+  }
+}
+</script>
+</body>
+</html>
