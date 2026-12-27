@@ -707,6 +707,24 @@ function showStep(i) {
     ${s.human ? `<div class="human">🧑 ${esc(s.human)}</div>` : ""}`;
 }
 
+// claude.ai の外（ファイルを直接開いた場合など）では Mermaid が自動描画されないため、未描画の図があれば自前で読み込んで描画する
+function renderMermaidFallback() {
+  const pending = [...document.querySelectorAll("pre.mermaid")].filter(p => !p.querySelector("svg") && !p.dataset.processed);
+  if (!pending.length) return;
+  const s = document.createElement("script");
+  s.src = "https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.1/mermaid.min.js";
+  s.onload = () => {
+    const theme = document.documentElement.dataset.theme;
+    const dark = theme === "dark" || (theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+    window.mermaid.initialize({ startOnLoad: false, theme: dark ? "dark" : "default" });
+    window.mermaid.run({ nodes: pending });
+  };
+  document.head.appendChild(s);
+}
+
+if (location.protocol === "file:") renderMermaidFallback();
+else window.addEventListener("load", () => setTimeout(renderMermaidFallback, 1500));
+
 renderMatrix();
 renderSteps();
 const initial = (location.hash || "").slice(1);
