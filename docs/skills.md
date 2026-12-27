@@ -12,13 +12,13 @@ cc-sdd v3.1.0（`--claude-skills --lang ja`）でインストールされる 17 
 
 ### 1.1 基本の考え方
 
-cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を、フェーズごとに人間の承認を挟みながら進めるワークフローです。
+cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を、フェーズごとに人間の承認を挟みながら進めるワークフローです。ここでいう「フェーズ」は requirements・design・tasks の 3 段階のことで、コマンドや `spec.json` の `phase` との対応は [workflow.md の 0 章](workflow.md#0-はじめに3-つだけ覚えておくこと) にまとめています。
 
 | 概念 | 置き場所 | 役割 |
 |---|---|---|
 | **steering** | `.kiro/steering/*.md` | プロジェクト全体の「記憶」。目的・技術スタック・構成ルールなど、すべての仕様が参照する前提知識 |
-| **スペック（Spec）** | `.kiro/specs/<feature>/` | 機能 1 つ分の仕様一式。`spec.json`（状態）、`brief.md`、`requirements.md`、`design.md`、`research.md`、`tasks.md` |
-| **ロードマップ** | `.kiro/steering/roadmap.md` | 複数スペックに分割する場合の全体計画と依存順序 |
+| **spec** | `.kiro/specs/<feature>/` | 機能 1 つ分の仕様一式。`spec.json`（状態）、`brief.md`、`requirements.md`、`design.md`、`research.md`、`tasks.md` |
+| **ロードマップ** | `.kiro/steering/roadmap.md` | 複数 spec に分割する場合の全体計画と依存順序 |
 
 ### 1.2 ワークフロー図
 
@@ -31,12 +31,12 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 | 入口 | [kiro-discovery](#kiro-discovery) | 依頼を分析して進め方（パス）を決める | `<idea-or-request>` |
 | steering | [kiro-steering](#kiro-steering) | product/tech/structure を生成・同期 | なし |
 | | [kiro-steering-custom](#kiro-steering-custom) | 領域別（API・テストなど）の steering を作る | なし |
-| 仕様作成 | [kiro-spec-init](#kiro-spec-init) | スペックのディレクトリと `spec.json` を作る | `<project-description>` |
+| 仕様作成 | [kiro-spec-init](#kiro-spec-init) | spec のディレクトリと `spec.json` を作る | `<project-description>` |
 | | [kiro-spec-requirements](#kiro-spec-requirements) | EARS 形式の要件を生成 | `<feature>` |
 | | [kiro-spec-design](#kiro-spec-design) | 技術設計を生成 | `<feature> [-y]` |
 | | [kiro-spec-tasks](#kiro-spec-tasks) | 実装タスクに分解 | `<feature> [-y] [--sequential]` |
 | 一括作成 | [kiro-spec-quick](#kiro-spec-quick) | init〜tasks を連続実行 | `<description> [--auto]` |
-| | [kiro-spec-batch](#kiro-spec-batch) | roadmap の全スペックを並列作成 | なし |
+| | [kiro-spec-batch](#kiro-spec-batch) | roadmap の全 spec を並列作成 | なし |
 | 検証（任意） | [kiro-validate-gap](#kiro-validate-gap) | 要件と既存コードのギャップを分析 | `<feature>` |
 | | [kiro-validate-design](#kiro-validate-design) | 設計を対話レビューし GO/NO-GO を判定 | `<feature>` |
 | 実装 | [kiro-impl](#kiro-impl) | TDD でタスクを実装 | `<feature> [tasks] [--review ...]` |
@@ -44,7 +44,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 | 内部プロトコル | [kiro-review](#kiro-review) | タスク単位の厳格なコードレビュー | `<task-id>` |
 | | [kiro-debug](#kiro-debug) | 根本原因を先に特定するデバッグ | `<failure-summary>` |
 | | [kiro-verify-completion](#kiro-verify-completion) | 「完了した」と言う前に新しい証拠で確認 | `<claim-type> <claim>` |
-| 状況確認 | [kiro-spec-status](#kiro-spec-status) | スペックの進捗とブロッカーを表示 | `<feature>` |
+| 状況確認 | [kiro-spec-status](#kiro-spec-status) | spec の進捗とブロッカーを表示 | `<feature>` |
 
 ### 1.4 スキル全体に共通する設計
 
@@ -75,10 +75,10 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 | 項目 | 内容 |
 |---|---|
 | 目的 | 新しい作業の入口。依頼を分析し、最適な進め方（パス）を決めて、アイデアを対話で具体化する |
-| 使う場面 | 何をスペックにすべきか決まっていないとき、依頼が大きく分割が必要そうなとき |
+| 使う場面 | 何を spec にすべきか決まっていないとき、依頼が大きく分割が必要そうなとき |
 | 引数 | `<idea-or-request>` |
 | 使えるツール | Read, Write, Glob, Grep, Agent, WebSearch, WebFetch, AskUserQuestion |
-| 出力 | `.kiro/specs/<feature>/brief.md`、（複数スペックの場合）`.kiro/steering/roadmap.md` |
+| 出力 | `.kiro/specs/<feature>/brief.md`、（複数 spec の場合）`.kiro/steering/roadmap.md` |
 
 **処理の流れ**
 
@@ -87,11 +87,11 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 
    | パス | 条件 | 次のアクション |
    |---|---|---|
-   | A | 既存スペックの範囲内で収まる | `/kiro-spec-requirements <既存feature>` |
-   | B | バグ修正や設定変更など、スペックが不要 | 直接実装を推奨 |
-   | C | 新しい機能で、スペック 1 つに収まる | `/kiro-spec-init`（急ぐなら `/kiro-spec-quick`） |
+   | A | 既存 spec の範囲内で収まる | `/kiro-spec-requirements <既存feature>` |
+   | B | バグ修正や設定変更など、spec が不要 | 直接実装を推奨 |
+   | C | 新しい機能で、spec 1 つに収まる | `/kiro-spec-init`（急ぐなら `/kiro-spec-quick`） |
    | D | 複数の領域にまたがる、またはタスクが 20 個以上になる | `/kiro-spec-batch` |
-   | E | 既存スペックの拡張・新規スペック・直接実装が混在する | 新規スペックの数に応じて init か batch |
+   | E | 既存 spec の拡張・新規 spec・直接実装が混在する | 新規 spec の数に応じて init か batch |
 
 3. **深い読み込み**（C/D/E のみ）: `product.md` と `tech.md` を読み、コード探索はサブエージェントに任せる（メインに読み込むのは約 500 行まで）
 4. **アイデアの具体化**: 「誰が困っているか → 望む結果 → 境界の候補 → 範囲外 → 既存か新規か → 上流と下流 → 制約」の順に **1 問ずつ** 質問する
@@ -100,7 +100,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 7. **ファイルへの書き出し**（必須）: `brief.md`（Problem / Current State / Desired Outcome / Approach / Scope / Boundary Candidates / Out of Boundary / Upstream・Downstream / Existing Spec Touchpoints / Constraints）と `roadmap.md`
 8. 次に実行するコマンドを提案して **止まる**（後続のフェーズは自動では実行しない）
 
-`roadmap.md` がすでにあれば「再入（re-entry）」として扱い、次のスペックの `brief.md` だけを作ります。
+`roadmap.md` がすでにあれば「再入（re-entry）」として扱い、次の spec の `brief.md` だけを作ります。
 
 ---
 
@@ -155,7 +155,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 
 | 項目 | 内容 |
 |---|---|
-| 目的 | 新しいスペックの器（ディレクトリ、`spec.json`、`requirements.md` の雛形）を作る |
+| 目的 | 新しい spec の器（ディレクトリ、`spec.json`、`requirements.md` の雛形）を作る |
 | 引数 | `<project-description>` |
 | 使えるツール | Bash, Read, Write, Glob, AskUserQuestion |
 | 使うテンプレート | `specs/init.json`、`specs/requirements-init.md` |
@@ -236,7 +236,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
    - **一般化**: 複数の要件が同じ問題の変形なら、インターフェースだけを一般化する
    - **作るか採用するか**: 既存の標準やライブラリで足りるなら採用する
    - **簡素化**: 「念のため」のコンポーネントや不要な抽象化を削る
-4. **設計の下書き**: **境界を最初に決める**（このスペックが持つもの／持たないもの／許可する依存／再検証が必要になる条件）。**File Structure Plan**（具体的なファイルパスと責務）は必須
+4. **設計の下書き**: **境界を最初に決める**（この spec が持つもの／持たないもの／許可する依存／再検証が必要になる条件）。**File Structure Plan**（具体的なファイルパスと責務）は必須
 5. **レビューゲート（`design-review-gate.md`）**: すべての要件 ID が設計に出てくるか、境界の欄が空でないか、File Structure Plan に具体的なパスがあるか、どのファイルにも対応しないコンポーネントがないかを機械的に確認し、そのあと判断によるレビューをする
 6. 書き込み
 
@@ -315,20 +315,20 @@ CLAUDE.md とインストーラの案内では、「意図して急ぎたいと�
 
 | 項目 | 内容 |
 |---|---|
-| 目的 | `roadmap.md` に並んだすべてのスペックを、依存の「波（wave）」ごとに並列で作る |
+| 目的 | `roadmap.md` に並んだすべての spec を、依存の「波（wave）」ごとに並列で作る |
 | 引数 | なし |
 | 使えるツール | Read, Glob, Grep, Agent |
-| 前提 | `/kiro-discovery` で作った `roadmap.md` と、各スペックの `brief.md` |
+| 前提 | `/kiro-discovery` で作った `roadmap.md` と、各 spec の `brief.md` |
 
 **処理の流れ**
 
 1. `roadmap.md` の `## Specs (dependency order)` を読む。`brief.md` が欠けていれば止まる
 2. 依存関係から波を組み立てる（Wave 1 = 依存なし、Wave 2 = Wave 1 だけに依存、…）。依存が循環していれば止まる
-3. 波ごとに、各スペックへサブエージェントを **並列** に割り当てる。各サブエージェントは init → requirements → design `-y` → tasks `-y` の各 SKILL.md を自分で読んで実行する
-4. **スペック横断レビュー**: 1 つのサブエージェントが、データモデル、インターフェース、機能の重複、依存、命名、共通基盤、境界の重なりなどを全スペックにわたって確認する。問題があれば修正用のサブエージェントを出す（最大 3 回）
-5. `roadmap.md` の完了したスペックに `[x]` を付ける
+3. 波ごとに、各 spec へサブエージェントを **並列** に割り当てる。各サブエージェントは init → requirements → design `-y` → tasks `-y` の各 SKILL.md を自分で読んで実行する
+4. **spec 横断レビュー**: 1 つのサブエージェントが、データモデル、インターフェース、機能の重複、依存、命名、共通基盤、境界の重なりなどを全 spec にわたって確認する。問題があれば修正用のサブエージェントを出す（最大 3 回）
+5. `roadmap.md` の完了した spec に `[x]` を付ける
 
-メインのコンテキストを軽く保つため、スペックの生成はすべてサブエージェントが行います。
+メインのコンテキストを軽く保つため、spec の生成はすべてサブエージェントが行います。
 
 ---
 
@@ -450,7 +450,7 @@ flowchart LR
 
 **判断によるチェック**: タスク間の統合（インターフェースやデータの形が合っているか）、要件の網羅（どのタスクにも完全には含まれていない要件がないか）、設計どおりか（依存の方向、File Structure Plan と実際のファイル配置）、境界の監査、Blocked のタスク。
 
-問題が見つかったら、その原因がどこにあるか（`LOCAL` / `UPSTREAM` / `UNCLEAR`）を分類します。上流のスペックに原因がある場合は、この機能の中で取り繕わず、上流側で直すよう案内します。
+問題が見つかったら、その原因がどこにあるか（`LOCAL` / `UPSTREAM` / `UNCLEAR`）を分類します。上流の spec に原因がある場合は、この機能の中で取り繕わず、上流側で直すよう案内します。
 タスク単位の受け入れ基準はもう一度確認しません（それは kiro-review の役割です）。
 
 ---
@@ -526,11 +526,11 @@ flowchart LR
 
 | 項目 | 内容 |
 |---|---|
-| 目的 | スペックの現在のフェーズ、進捗、ブロッカー、次にやることを表示する |
-| 引数 | `<feature>`（省略すると全スペックの一覧） |
+| 目的 | spec の現在のフェーズ、進捗、ブロッカー、次にやることを表示する |
+| 引数 | `<feature>`（省略すると全 spec の一覧） |
 | 使えるツール | Read, Glob, Grep（読むだけで、何も書き換えない） |
 
-レポートには、フェーズごとの完了率、タスクの完了数と残り、境界の情報（上流と下流、範囲外、許可された依存）、**再検証が必要になりそうなもの**（このスペックを変えたときに影響する下流や隣接スペック）、次のアクション、ブロッカーが含まれます。
+レポートには、フェーズごとの完了率、タスクの完了数と残り、境界の情報（上流と下流、範囲外、許可された依存）、**再検証が必要になりそうなもの**（この spec を変えたときに影響する下流や隣接 spec）、次のアクション、ブロッカーが含まれます。
 
 ---
 
@@ -538,7 +538,7 @@ flowchart LR
 
 スキルが文書を作るときに読み込む雛形です。**チームの開発プロセスに合わせて編集してよい** とされています（インストール完了時の案内より）。
 
-### 9.1 `specs/` — スペック用（6 ファイル）
+### 9.1 `specs/` — spec 用（6 ファイル）
 
 | ファイル | 使うスキル | 内容 |
 |---|---|---|
@@ -571,7 +571,7 @@ Claude Code が毎回のセッション開始時に読み込むファイルで�
 
 | セクション | 内容 |
 |---|---|
-| Project Context | steering とスペックの置き場所、それぞれの役割の違い |
+| Project Context | steering と spec の置き場所、それぞれの役割の違い |
 | Development Guidelines | **「英語で考え、日本語で応答する」**。プロジェクトに書き出す Markdown は `spec.json.language` の言語で書く |
 | Minimal Workflow | Phase 0（steering）→ Discovery → Phase 1（仕様: quick / 個別ステップ / batch）→ Phase 2（impl）→ 進捗確認 |
 | Skills Structure | スキルの配置場所、内部プロトコル 3 種の役割、スキルの選び方 |

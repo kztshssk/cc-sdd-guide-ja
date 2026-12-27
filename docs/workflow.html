@@ -184,20 +184,33 @@ html { scroll-behavior: smooth; }
         <p>AI にいきなり「作って」と頼むと、前提の食い違いや作業範囲の膨らみがコードの中に埋もれます。cc-sdd では要件・設計・タスクを先にファイルとして書き出し、人間が確認してから実装します。前提がファイルに残るので、セッションや担当者が変わっても同じ前提で続けられます。</p>
       </div>
       <div>
-        <h3>steering とスペック</h3>
+        <h3>steering と spec</h3>
         <p><strong>steering</strong>（<code>.kiro/steering/</code>）はプロジェクトに 1 セット。目的・技術スタック・構成ルールなど、ずっと有効な前提知識です。</p>
-        <p><strong>スペック</strong>（<code>.kiro/specs/&lt;機能名&gt;/</code>）は機能ごとに 1 セット。その機能の要件・設計・タスクです。</p>
+        <p><strong>spec</strong>（<code>.kiro/specs/&lt;機能名&gt;/</code>）は機能ごとに 1 セット。その機能の要件・設計・タスクです。</p>
       </div>
       <div>
-        <h3>各フェーズで人間が承認する</h3>
-        <p>要件 → 設計 → タスクの 3 段階で、それぞれ人が確認・承認してから次へ進みます。<code>-y</code> は承認を省く近道で、急ぐときだけ使います。</p>
+        <h3>フェーズと承認</h3>
+        <p>1 つの spec は requirements → design → tasks の 3 段階に分けて書き進め、最後に実装します。この段階を<strong>フェーズ</strong>と呼びます。各フェーズで人が内容を確認・承認してから次へ進みます。<code>-y</code> は承認を省く近道で、急ぐときだけ使います。</p>
       </div>
     </div>
+    <div class="tscroll">
+      <table>
+        <thead><tr><th>フェーズ</th><th>決めること</th><th>コマンド</th><th>できるファイル</th><th>終わったときの <code>spec.json</code> の <code>phase</code></th></tr></thead>
+        <tbody>
+          <tr><td>（準備）</td><td>spec の器を作る</td><td><code>/kiro-spec-init</code></td><td><code>spec.json</code>、<code>requirements.md</code> の雛形</td><td><code>initialized</code></td></tr>
+          <tr><td><strong>requirements</strong>（要件）</td><td>何を作るか</td><td><code>/kiro-spec-requirements</code></td><td><code>requirements.md</code></td><td><code>requirements-generated</code></td></tr>
+          <tr><td><strong>design</strong>（設計）</td><td>どう作るか</td><td><code>/kiro-spec-design</code></td><td><code>design.md</code></td><td><code>design-generated</code></td></tr>
+          <tr><td><strong>tasks</strong>（タスク）</td><td>どの順で作るか</td><td><code>/kiro-spec-tasks</code></td><td><code>tasks.md</code></td><td><code>tasks-generated</code></td></tr>
+          <tr><td>実装</td><td>作る</td><td><code>/kiro-impl</code></td><td>コードとコミット</td><td>（変わらない）</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lede"><code>CLAUDE.md</code> には「Phase 0 / 1 / 2」という別の番号も出てきます。こちらはもっと大きな区切りで、Phase 0 は steering の準備、Phase 1 は上の 3 フェーズ（spec を書く）、Phase 2 は実装です。このページで「フェーズ」と書いたときは、上の表の意味です。</p>
     <div class="callout">
       <strong>承認のしかた</strong>
       <p>要件と設計には「承認する」ための専用コマンドがありません。次のどちらかで承認します。</p>
       <ol>
-        <li><code>spec.json</code> の <code>approvals.&lt;フェーズ&gt;.approved</code> を <code>true</code> に書き換えてから、次のコマンドを実行する</li>
+        <li><code>spec.json</code> の <code>approvals.&lt;フェーズ&gt;.approved</code>（<code>&lt;フェーズ&gt;</code> は <code>requirements</code> か <code>design</code>）を <code>true</code> に書き換えてから、次のコマンドを実行する</li>
         <li>内容を確認したうえで、次のコマンドを <code>-y</code> 付きで実行する（例: <code>/kiro-spec-design &lt;機能名&gt; -y</code>）</li>
       </ol>
       <p>タスクだけは、<code>/kiro-spec-tasks</code> の最後に「承認しますか？」と聞かれ、その場で承認できます。</p>
@@ -305,10 +318,10 @@ flowchart TD
     Idea([アイデア・依頼]) --> Disc["/kiro-discovery"]
     Steer["/kiro-steering<br/>/kiro-steering-custom"] -. 前提知識として参照 .-> Disc
     Disc -->|🧑 進め方を確認| Route{パス判定}
-    Route -->|A: 既存スペックを拡張| Req
-    Route -->|B: スペック不要| Direct([直接実装])
-    Route -->|C: スペック 1 つ| Init["/kiro-spec-init"]
-    Route -->|D/E: 複数スペック・roadmap の順に 1 つずつ| Init
+    Route -->|A: 既存 spec を拡張| Req
+    Route -->|B: spec 不要| Direct([直接実装])
+    Route -->|C: spec 1 つ| Init["/kiro-spec-init"]
+    Route -->|D/E: 複数 spec・roadmap の順に 1 つずつ| Init
     Init --> Req["/kiro-spec-requirements"]
     Req --> G1{{"🧑 要件を承認"}}
     G1 -. 任意: 既存コードあり .-> Gap["/kiro-validate-gap"]
@@ -340,7 +353,7 @@ flowchart TD
           <tr><td>タスク内ループ</td><td>impl の内部</td><td>レビューで差し戻されたら実装し直す（2 回まで）→ それでもだめなら debug（2 ラウンドまで）</td></tr>
           <tr><td>計画の見直し</td><td><code>impl → tasks</code></td><td>debug が <code>STOP_FOR_HUMAN</code> と判断した（タスクの順序や分け方に問題がある）</td></tr>
           <tr><td>最終検証</td><td><code>validate-impl → impl</code></td><td>NO-GO（修正は 3 回まで）</td></tr>
-          <tr><td>次の機能</td><td><code>完成 → discovery</code></td><td><code>roadmap.md</code> に次のスペックが残っている</td></tr>
+          <tr><td>次の機能</td><td><code>完成 → discovery</code></td><td><code>roadmap.md</code> に次の spec が残っている</td></tr>
           <tr><td>steering 同期</td><td><code>完成 → steering</code></td><td>コードに新しいパターンが増えた（既存ファイルがあると自動で Sync モードになる）</td></tr>
         </tbody>
       </table>
@@ -495,18 +508,18 @@ const CMDS = [
   { id: "kiro-discovery", cmd: "/kiro-discovery", syntax: "/kiro-discovery <アイデア>",
     io: { steer: "r", road: "rw", brief: "w", spec: "r", code: "r" },
     what: "依頼を分析して進め方（パス A〜E）を決め、対話でアイデアを具体化して brief.md に書き出す。",
-    inputs: ["アイデア・依頼文", "既存スペックの spec.json 一覧", "steering/product.md, tech.md", "roadmap.md（あれば再入）", "コード（サブエージェントで探索）"],
+    inputs: ["アイデア・依頼文", "既存 spec の spec.json 一覧", "steering/product.md, tech.md", "roadmap.md（あれば再入）", "コード（サブエージェントで探索）"],
     outputs: [".kiro/specs/<機能>/brief.md", ".kiro/steering/roadmap.md（パス D/E のとき）"],
     spec: "変化なし（spec.json はまだ作らない）",
     human: ["質問に 1 問ずつ答える", "判定されたパスを確認する", "2〜3 案の中から方式を選ぶ"],
-    options: ["A: 既存スペックを拡張 → requirements へ", "B: スペック不要 → 直接実装", "C: スペック 1 つ → spec-init", "D/E: 複数スペック → roadmap の順に 1 つずつ spec-init から"],
+    options: ["A: 既存 spec を拡張 → requirements へ", "B: spec 不要 → 直接実装", "C: spec 1 つ → spec-init", "D/E: 複数 spec → roadmap の順に 1 つずつ spec-init から"],
     next: ["kiro-spec-init", "kiro-spec-requirements"],
-    loops: ["roadmap.md があれば、次のスペックの brief.md だけを作る（再入）"] },
+    loops: ["roadmap.md があれば、次の spec の brief.md だけを作る（再入）"] },
 
   { group: "仕様作成" },
   { id: "kiro-spec-init", cmd: "/kiro-spec-init", syntax: "/kiro-spec-init <説明>",
     io: { brief: "r", spec: "w", req: "w" },
-    what: "スペックの器（ディレクトリ・spec.json・requirements.md の雛形）を作る。要件はまだ書かない。",
+    what: "spec の器（ディレクトリ・spec.json・requirements.md の雛形）を作る。要件はまだ書かない。",
     inputs: ["説明文、または brief.md", "templates/specs/init.json", "templates/specs/requirements-init.md"],
     outputs: [".kiro/specs/<機能>/spec.json", ".kiro/specs/<機能>/requirements.md（説明欄だけ）"],
     spec: "phase: initialized、approvals はすべて false",
@@ -573,7 +586,7 @@ const CMDS = [
   { id: "kiro-validate-impl", cmd: "/kiro-validate-impl", syntax: "/kiro-validate-impl <機能> [1.1,1.2]",
     io: { steer: "r", spec: "r", req: "r", des: "r", tasks: "r", code: "r" },
     what: "全タスクを通して見たときの問題（統合、要件の網羅、設計どおりか、境界）を検証し、GO/NO-GO を出す。",
-    inputs: ["スペック一式", "コード", "テストスイート全体の結果", "スモークテスト（実際に起動）の結果"],
+    inputs: ["spec 一式", "コード", "テストスイート全体の結果", "スモークテスト（実際に起動）の結果"],
     outputs: ["チャットに表示: Validation Report（GO / NO-GO / MANUAL_VERIFY_REQUIRED）"],
     spec: "変化なし",
     human: ["NO-GO や MANUAL_VERIFY_REQUIRED のときに、次の行動を決める"],
@@ -584,10 +597,10 @@ const CMDS = [
   { group: "いつでも" },
   { id: "kiro-spec-status", cmd: "/kiro-spec-status", syntax: "/kiro-spec-status [機能]",
     io: { road: "r", brief: "r", spec: "r", req: "r", des: "r", tasks: "r" },
-    what: "スペックの現在のフェーズ、進捗、ブロッカー、次にやることを表示する。何も書き換えない。",
-    inputs: ["スペック一式", "roadmap.md"],
+    what: "spec の現在のフェーズ、進捗、ブロッカー、次にやることを表示する。何も書き換えない。",
+    inputs: ["spec 一式", "roadmap.md"],
     outputs: ["チャットに表示: 進捗レポート"],
-    spec: "変化なし", human: [], options: ["引数を省略すると全スペックの一覧"], next: [], loops: [] }
+    spec: "変化なし", human: [], options: ["引数を省略すると全 spec の一覧"], next: [], loops: [] }
 ];
 
 const byId = Object.fromEntries(CMDS.filter(c => c.id).map(c => [c.id, c]));
@@ -665,7 +678,7 @@ const STEPS = [
     note: "最初の 1 回だけ。既存コードから product.md・tech.md・structure.md ができます。" },
   { label: "1 discovery", cmd: "/kiro-discovery パスワードを忘れたユーザーが自分で再設定できるようにしたい", file: ".kiro/specs/password-reset/brief.md",
     body: "## Problem\nパスワードを忘れたユーザーはサポートへの問い合わせが必要で、平均 1 日待たされる\n## Scope\n- **In**: メールでの再設定リンク発行、新パスワードの設定\n- **Out**: SMS 認証、管理者による強制リセット",
-    note: "1 問ずつ質問されます。単一スペック（パス C）と判定されると brief.md ができます。",
+    note: "1 問ずつ質問されます。単一 spec（パス C）と判定されると brief.md ができます。",
     human: "進め方の判定と、提案された方式を確認して選ぶ" },
   { label: "2 init", cmd: "/kiro-spec-init password-reset", file: ".kiro/specs/password-reset/spec.json",
     body: '{\n  "feature_name": "password-reset",\n  "language": "ja",\n  "phase": "initialized",\n  "approvals": { "requirements": { "generated": false, "approved": false }, … }\n}',

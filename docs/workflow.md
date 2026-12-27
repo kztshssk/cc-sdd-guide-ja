@@ -14,22 +14,34 @@ cc-sdd（v3.1.0、Claude Code Skills 版）で開発を進めるときに、**�
 
 AI にいきなり「作って」と頼むと、前提の食い違いや作業範囲の膨らみがコードの中に埋もれてしまいます。cc-sdd では、**要件 → 設計 → タスク** を先にファイルとして書き出し、人間が確認してから実装に進みます。前提がファイルに残るので、セッションをまたいでも、担当者が変わっても同じ前提で作業を続けられます。
 
-### steering とスペックの違い
+### steering と spec の違い
 
-| | steering | スペック（Spec） |
+| | steering | spec |
 |---|---|---|
 | 置き場所 | `.kiro/steering/` | `.kiro/specs/<機能名>/` |
 | 単位 | プロジェクトに 1 セット | 機能ごとに 1 セット |
 | 中身 | プロダクトの目的、技術スタック、構成ルール（**ずっと有効な前提知識**） | その機能の要件、設計、タスク（**作るものの約束事**） |
 | 寿命 | 長い（コードに合わせて更新し続ける） | 機能の実装が終われば役目を終える |
 
-### 基本ルール：各フェーズで人間が承認する
+### フェーズと承認
 
-**要件 → 設計 → タスク** の 3 段階で、それぞれ人間が内容を確認・承認してから次へ進みます。`-y` は承認を省く近道で、急ぐときにだけ使います。
+**フェーズとは**：1 つの spec は、requirements → design → tasks の 3 段階に分けて書き進め、最後に実装します。この段階のことを「フェーズ」と呼びます。フェーズごとに専用のコマンドがあり、それぞれ 1 つのファイルができます。
+
+| フェーズ | 決めること | コマンド | できるファイル | 終わったときの `spec.json` の `phase` |
+|---|---|---|---|---|
+| （準備） | spec の器を作る | `/kiro-spec-init` | `spec.json`、`requirements.md` の雛形 | `initialized` |
+| **requirements**（要件） | 何を作るか | `/kiro-spec-requirements` | `requirements.md` | `requirements-generated` |
+| **design**（設計） | どう作るか | `/kiro-spec-design` | `design.md` | `design-generated` |
+| **tasks**（タスク） | どの順で作るか | `/kiro-spec-tasks` | `tasks.md` | `tasks-generated` |
+| 実装 | 作る | `/kiro-impl` | コードとコミット | （変わらない） |
+
+**基本ルール**：requirements・design・tasks の 3 フェーズでは、それぞれ人間が内容を確認・承認してから次のフェーズへ進みます。`-y` は承認を省く近道で、急ぐときにだけ使います。
+
+> `CLAUDE.md` には「Phase 0 / 1 / 2」という別の番号も出てきます。こちらはもっと大きな区切りで、Phase 0 は steering の準備、Phase 1 は上の 3 フェーズ（spec を書く）、Phase 2 は実装です。このガイドで「フェーズ」と書いたときは、上の表の意味です。
 
 > **承認のしかた（重要）**
 > 要件と設計については、「承認する」ための専用コマンドがありません。承認するには次のどちらかを行います。
-> 1. `.kiro/specs/<機能名>/spec.json` の `approvals.<フェーズ>.approved` を `true` に書き換えてから、次のコマンドを実行する
+> 1. `.kiro/specs/<機能名>/spec.json` の `approvals.<フェーズ>.approved`（`<フェーズ>` は `requirements` か `design`）を `true` に書き換えてから、次のコマンドを実行する
 > 2. 内容を確認したうえで、次のコマンドを `-y` 付きで実行する（例: `/kiro-spec-design <機能名> -y`）
 >
 > タスクだけは、`/kiro-spec-tasks` を実行すると最後に「承認しますか？」と聞かれ、その場で承認できます。
@@ -122,10 +134,10 @@ flowchart TD
     Steer["/kiro-steering<br/>/kiro-steering-custom"] -. 前提知識として参照 .-> Disc
 
     Disc -->|🧑 進め方を確認| Route{パス判定}
-    Route -->|A: 既存スペックを拡張| Req
-    Route -->|B: スペック不要| Direct([直接実装])
-    Route -->|C: スペック 1 つ| Init["/kiro-spec-init"]
-    Route -->|D/E: 複数スペック・roadmap の順に 1 つずつ| Init
+    Route -->|A: 既存 spec を拡張| Req
+    Route -->|B: spec 不要| Direct([直接実装])
+    Route -->|C: spec 1 つ| Init["/kiro-spec-init"]
+    Route -->|D/E: 複数 spec・roadmap の順に 1 つずつ| Init
 
     Init --> Req["/kiro-spec-requirements"]
     Req --> G1{{"🧑 要件を承認"}}
@@ -159,7 +171,7 @@ flowchart TD
 | タスク内ループ | impl の内部 | レビューで差し戻されたら実装し直す（最大 2 回）→ それでもだめなら debug（最大 2 ラウンド）。4 章参照 |
 | 計画の見直し | impl → tasks | debug が `STOP_FOR_HUMAN` と判断した（タスクの順序や分け方に問題がある） |
 | 最終検証 | validate-impl → impl | NO-GO（修正は最大 3 回まで） |
-| 次の機能 | 完成 → discovery | `roadmap.md` に次のスペックが残っているとき（もう一度 discovery を実行して続きから進める） |
+| 次の機能 | 完成 → discovery | `roadmap.md` に次の spec が残っているとき（もう一度 discovery を実行して続きから進める） |
 | steering 同期 | 完成 → steering | コードに新しいパターンが増えたとき（`/kiro-steering` は既存ファイルがあると自動で Sync モードになる） |
 
 `/kiro-spec-status <機能名>` は、どのタイミングでも実行して進捗を確認できます（ファイルは何も変更しません）。
@@ -217,7 +229,7 @@ flowchart LR
 |---|---|---|---|---|---|
 | 0 | `/kiro-steering` | ソースコード、README、設定ファイル | `steering/product.md`、`tech.md`、`structure.md` | — | 生成された steering を読んで確認する |
 | 0' | `/kiro-steering-custom` | 領域名（実行後に質問される）、ソースコード | `steering/<名前>.md` | — | 領域を答える |
-| 1 | `/kiro-discovery <アイデア>` | アイデア文、既存スペック一覧、steering | `specs/<機能>/brief.md`、（複数スペックなら）`steering/roadmap.md` | — | 質問に 1 問ずつ答え、進め方と方式を選ぶ |
+| 1 | `/kiro-discovery <アイデア>` | アイデア文、既存 spec 一覧、steering | `specs/<機能>/brief.md`、（複数 spec なら）`steering/roadmap.md` | — | 質問に 1 問ずつ答え、進め方と方式を選ぶ |
 | 2 | `/kiro-spec-init <説明>` | 説明文または `brief.md` | `spec.json`、`requirements.md`（説明欄だけが入った雛形） | `phase: initialized` | 説明が足りなければ質問に答える |
 | 3 | `/kiro-spec-requirements <機能>` | `requirements.md` の説明欄、`brief.md`、steering | `requirements.md`（EARS 形式の要件） | `requirements-generated` | **要件を読んで承認する** |
 | 3' | `/kiro-validate-gap <機能>` *任意* | `requirements.md`、既存コード | `research.md` に追記（ギャップ分析、実装案 A/B/C） | — | 読んで設計の参考にする |
@@ -225,8 +237,8 @@ flowchart LR
 | 4' | `/kiro-validate-design <機能>` *任意* | `requirements.md`、`design.md` | （チャットに表示）指摘 3 件以内と GO/NO-GO | — | 議論して直すかどうかを決める |
 | 5 | `/kiro-spec-tasks <機能> [-y] [--sequential]` | 承認済みの `requirements.md` と `design.md` | `tasks.md` | `tasks-generated` → 承認すると `tasks.approved: true` | **最後の質問に答えてタスクを承認する** |
 | 6 | `/kiro-impl <機能> [番号] [--review ...]` | 承認済みの `tasks.md`、要件、設計、steering | 実装コードとテスト、`tasks.md` の `[x]`、タスクごとのコミット | — | Blocked になったタスクや STOP_FOR_HUMAN に対応する |
-| 7 | `/kiro-validate-impl <機能>` | スペック一式、コード、テスト結果 | （チャットに表示）Validation Report: GO / NO-GO / MANUAL_VERIFY_REQUIRED | — | 判定に応じて次の行動を決める |
-| * | `/kiro-spec-status <機能>` | スペック一式 | （チャットに表示）進捗レポート | — | — |
+| 7 | `/kiro-validate-impl <機能>` | spec 一式、コード、テスト結果 | （チャットに表示）Validation Report: GO / NO-GO / MANUAL_VERIFY_REQUIRED | — | 判定に応じて次の行動を決める |
+| * | `/kiro-spec-status <機能>` | spec 一式 | （チャットに表示）進捗レポート | — | — |
 
 **注意点**
 
@@ -288,13 +300,13 @@ flowchart TD
 - メール送信は既存の MailService 経由
 ```
 
-### Step 1 — 何をスペックにするか決める
+### Step 1 — 何を spec にするか決める
 
 ```text
 /kiro-discovery パスワードを忘れたユーザーが自分で再設定できるようにしたい
 ```
 
-→ 1 問ずつ質問されます（誰が困っているか、範囲外は何か、など）。単一スペック（Path C）と判定されると、次のファイルができます。
+→ 1 問ずつ質問されます（誰が困っているか、範囲外は何か、など）。単一 spec（Path C）と判定されると、次のファイルができます。
 
 ```markdown
 # .kiro/specs/password-reset/brief.md
@@ -305,7 +317,7 @@ flowchart TD
 - **Out**: SMS 認証、管理者による強制リセット
 ```
 
-### Step 2 — スペックを初期化する
+### Step 2 — spec を初期化する
 
 ```text
 /kiro-spec-init password-reset
@@ -338,7 +350,7 @@ flowchart TD
 /kiro-spec-design password-reset
 ```
 
-→ `design.md` ができます。境界（このスペックが持つもの・持たないもの）、ファイル構成の計画、コンポーネント、要件番号との対応表などが入ります。
+→ `design.md` ができます。境界（この spec が持つもの・持たないもの）、ファイル構成の計画、コンポーネント、要件番号との対応表などが入ります。
 
 ```markdown
 ## Boundary Commitments
