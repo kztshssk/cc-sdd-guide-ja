@@ -1,0 +1,5 @@
+# cc-sdd 本体（npx cc-sdd でインストールされるファイル）はリポジトリに含めない
+# 先頭の / はリポジトリ直下だけを指す（docs/examples/.kiro/ のサンプルは対象外）
+/CLAUDE.md
+/.claude/
+/.kiro/

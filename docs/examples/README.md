@@ -3,7 +3,7 @@
 ここにあるファイルは、cc-sdd が生成するファイルの **サンプル** です。架空の Web アプリに「パスワード再設定機能」を追加する場合を例に、各コマンドを実行するとどんなファイルができるかを示しています。ファイルの構成と書式は、cc-sdd v3.1.0 のテンプレートとスキルの規則に沿っています。
 
 - 説明: [workflow.md](../workflow.md)（5 章がこのサンプルの流れに対応します）、[skills.md](../skills.md)
-- テンプレート本体: [`.kiro/settings/templates/`](../../.kiro/settings/templates/)
+- テンプレート本体: インストール後の `.kiro/settings/templates/`（[cc-sdd リポジトリ v3.1.0 にある元のファイル](https://github.com/gotalab/cc-sdd/tree/v3.1.0/tools/cc-sdd/templates/shared/settings/templates)）
 
 > このディレクトリは本物の `.kiro/` と同じ構成にしてありますが、`docs/examples/` の下にあるので cc-sdd のコマンドからは参照されません。
 

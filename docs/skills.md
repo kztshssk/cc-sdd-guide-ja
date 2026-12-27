@@ -4,7 +4,7 @@ cc-sdd v3.1.0（`--claude-skills --lang ja`）でインストールされる 17 
 内容は `.claude/skills/kiro-*/` 配下の全 33 ファイルを読んで整理したものです。
 
 - インストール方法: [installation.md](installation.md)
-- 原典: `.claude/skills/<スキル名>/SKILL.md`（各スキルの表の「原典」行からリンクしています）
+- 原典: インストール後の `.claude/skills/<スキル名>/SKILL.md`。各スキルの表の「原典」行から、cc-sdd リポジトリ（v3.1.0）にある元のファイルにリンクしています
 - 生成ファイルのサンプル: [examples/](examples/README.md)
 
 ---
@@ -75,7 +75,7 @@ cc-sdd は、**requirements（要件）→ design（設計）→ tasks（タス�
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-discovery/SKILL.md`](../.claude/skills/kiro-discovery/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-discovery/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-discovery/SKILL.md) |
 | 目的 | 新しい作業の入口。依頼を分析し、最適な進め方（パス）を決めて、アイデアを対話で具体化する |
 | 使う場面 | 何を spec にすべきか決まっていないとき、依頼が大きく分割が必要そうなとき |
 | 引数 | `<idea-or-request>` |
@@ -111,7 +111,7 @@ cc-sdd は、**requirements（要件）→ design（設計）→ tasks（タス�
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-steering/SKILL.md`](../.claude/skills/kiro-steering/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-steering/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-steering/SKILL.md) |
 | 目的 | `.kiro/steering/` をプロジェクトの永続的な記憶として作成・維持する |
 | 使う場面 | 最初のセットアップ時（特に既存プロジェクト）、コードが変わって steering が古くなったとき |
 | 引数 | なし |
@@ -139,7 +139,7 @@ cc-sdd は、**requirements（要件）→ design（設計）→ tasks（タス�
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-steering-custom/SKILL.md`](../.claude/skills/kiro-steering-custom/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-steering-custom/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-steering-custom/SKILL.md) |
 | 目的 | product/tech/structure 以外の、特定領域についての steering を作る |
 | 使う場面 | API 規約、テスト方針、セキュリティなどを明文化したいとき |
 | 引数 | なし（実行後に領域を質問される） |
@@ -159,7 +159,7 @@ cc-sdd は、**requirements（要件）→ design（設計）→ tasks（タス�
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-spec-init/SKILL.md`](../.claude/skills/kiro-spec-init/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-spec-init/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-spec-init/SKILL.md) |
 | 目的 | 新しい spec の器（ディレクトリ、`spec.json`、`requirements.md` の雛形）を作る |
 | 引数 | `<project-description>` |
 | 使えるツール | Bash, Read, Write, Glob, AskUserQuestion |
@@ -182,7 +182,7 @@ cc-sdd は、**requirements（要件）→ design（設計）→ tasks（タス�
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-spec-requirements/SKILL.md`](../.claude/skills/kiro-spec-requirements/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-spec-requirements/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-spec-requirements/SKILL.md) |
 | 目的 | プロジェクトの説明と steering をもとに、EARS 形式の要件を作る |
 | 引数 | `<機能名>` |
 | 使えるツール | Read, Write, Edit, Glob, Grep, Agent, WebSearch, WebFetch, AskUserQuestion |
@@ -223,7 +223,7 @@ cc-sdd は、**requirements（要件）→ design（設計）→ tasks（タス�
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-spec-design/SKILL.md`](../.claude/skills/kiro-spec-design/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-spec-design/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-spec-design/SKILL.md) |
 | 目的 | 要件（WHAT）を技術設計（HOW）に落とし込む |
 | 引数 | `<機能名> [-y]`（`-y` を付けると要件を自動承認して進む） |
 | 使えるツール | Read, Write, Edit, Grep, Glob, WebSearch, WebFetch, Agent |
@@ -263,7 +263,7 @@ cc-sdd は、**requirements（要件）→ design（設計）→ tasks（タス�
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-spec-tasks/SKILL.md`](../.claude/skills/kiro-spec-tasks/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-spec-tasks/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-spec-tasks/SKILL.md) |
 | 目的 | 要件と設計から、実装できる単位のタスクリストを作る |
 | 引数 | `<機能名> [-y] [--sequential]` |
 | 使えるツール | Read, Write, Edit, Glob, Grep, Agent |
@@ -304,7 +304,7 @@ cc-sdd は、**requirements（要件）→ design（設計）→ tasks（タス�
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-spec-quick/SKILL.md`](../.claude/skills/kiro-spec-quick/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-spec-quick/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-spec-quick/SKILL.md) |
 | 目的 | init → requirements → design → tasks を 1 コマンドで続けて実行する |
 | 引数 | `<project-description> [--auto]` |
 | 使えるツール | Read, Skill, Bash, Write, Glob, Agent |
@@ -324,7 +324,7 @@ CLAUDE.md とインストーラの案内では、「意図して急ぎたいと�
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-spec-batch/SKILL.md`](../.claude/skills/kiro-spec-batch/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-spec-batch/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-spec-batch/SKILL.md) |
 | 目的 | `roadmap.md` に並んだすべての spec を、依存の「波（wave）」ごとに並列で作る |
 | 引数 | なし |
 | 使えるツール | Read, Glob, Grep, Agent |
@@ -349,7 +349,7 @@ CLAUDE.md とインストーラの案内では、「意図して急ぎたいと�
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-validate-gap/SKILL.md`](../.claude/skills/kiro-validate-gap/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-validate-gap/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-validate-gap/SKILL.md) |
 | 目的 | 要件と既存コードの間にあるギャップを分析し、実装方針の材料をそろえる |
 | 使う場面 | 要件ができたあと、設計の前。**既存コードがあるプロジェクトで推奨**（新規プロジェクトなら省略してよい） |
 | 引数 | `<機能名>` |
@@ -373,7 +373,7 @@ CLAUDE.md とインストーラの案内では、「意図して急ぎたいと�
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-validate-design/SKILL.md`](../.claude/skills/kiro-validate-design/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-validate-design/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-validate-design/SKILL.md) |
 | 目的 | 設計を対話しながらレビューし、実装に進めるかどうか（GO/NO-GO）を判定する |
 | 使う場面 | 設計のあと、タスク化の前 |
 | 引数 | `<機能名>` |
@@ -397,7 +397,7 @@ CLAUDE.md とインストーラの案内では、「意図して急ぎたいと�
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-impl/SKILL.md`](../.claude/skills/kiro-impl/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-impl/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-impl/SKILL.md) |
 | 目的 | 承認済みのタスクを TDD で実装する |
 | 引数 | `<機能名> [task-numbers] [--review required\|inline\|off]` |
 | 使えるツール | Read, Write, Edit, MultiEdit, Bash, Glob, Grep, Agent, WebSearch, WebFetch |
@@ -447,7 +447,7 @@ flowchart LR
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-validate-impl/SKILL.md`](../.claude/skills/kiro-validate-impl/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-validate-impl/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-validate-impl/SKILL.md) |
 | 目的 | 全タスクが終わったあと、**タスク同士の間** に問題がないかを機能単位で検証する |
 | 引数 | `<機能名> [task-numbers]`（省略すると会話履歴と `[x]` の付いたタスクから対象を推定） |
 | 使えるツール | Read, Bash, Grep, Glob, Agent |
@@ -478,7 +478,7 @@ flowchart LR
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-review/SKILL.md`](../.claude/skills/kiro-review/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-review/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-review/SKILL.md) |
 | 目的 | タスク単位の **厳しいレビュー**。実装が本物か、完全か、境界の内側に収まっているか、仕様どおりかを確認する |
 | 引数 | `<task-id>` |
 | 使えるツール | Read, Bash, Grep, Glob |
@@ -499,7 +499,7 @@ flowchart LR
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-debug/SKILL.md`](../.claude/skills/kiro-debug/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-debug/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-debug/SKILL.md) |
 | 目的 | **根本原因を先に** 突き止めるデバッグ。思いつきでパッチを当てることを禁じる |
 | 使う場面 | 実装者が BLOCKED を返したとき、レビュー差し戻しが繰り返されたとき、同じ失敗が 2 回以上続いたとき |
 | 引数 | `<failure-summary>` |
@@ -524,7 +524,7 @@ flowchart LR
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-verify-completion/SKILL.md`](../.claude/skills/kiro-verify-completion/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-verify-completion/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-verify-completion/SKILL.md) |
 | 目的 | 「完了した」「直った」「テストが通った」と主張する前に、**今のコードで取った新しい証拠** で確かめる |
 | 引数 | `<claim-type> <claim>`（種類は `TASK` / `FIX` / `TEST_OR_BUILD` / `FEATURE_GO`） |
 | 使えるツール | Read, Bash, Grep, Glob |
@@ -543,7 +543,7 @@ flowchart LR
 
 | 項目 | 内容 |
 |---|---|
-| 原典 | [`.claude/skills/kiro-spec-status/SKILL.md`](../.claude/skills/kiro-spec-status/SKILL.md) |
+| 原典 | [`.claude/skills/kiro-spec-status/SKILL.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/agents/claude-code-skills/skills/kiro-spec-status/SKILL.md) |
 | 目的 | spec の現在のフェーズ、進捗、ブロッカー、次にやることを表示する |
 | 引数 | `<機能名>`（省略すると全 spec の一覧） |
 | 使えるツール | Read, Glob, Grep（読むだけで、何も書き換えない） |
@@ -554,18 +554,18 @@ flowchart LR
 
 ## 9. テンプレート（`.kiro/settings/templates/`）
 
-スキルが文書を作るときに読み込む雛形です。ファイル名のリンクからテンプレート本体を、「サンプル」のリンクから記入済みの例（[examples/](examples/README.md)）を開けます。**チームの開発プロセスに合わせて編集してよい** とされています（インストール完了時の案内より）。
+スキルが文書を作るときに読み込む雛形です。ファイル名のリンクから cc-sdd リポジトリ（v3.1.0）にあるテンプレート本体を、「サンプル」のリンクから記入済みの例（[examples/](examples/README.md)）を開けます。**チームの開発プロセスに合わせて編集してよい** とされています（インストール完了時の案内より）。
 
 ### 9.1 `specs/` — spec 用（6 ファイル）
 
 | ファイル | 使うスキル | 内容 | サンプル |
 |---|---|---|---|
-| [`init.json`](../.kiro/settings/templates/specs/init.json) | spec-init / spec-quick | `spec.json` の雛形。`phase`、`language`（`ja`）、`approvals.{requirements,design,tasks}.{generated,approved}`、`ready_for_implementation` | [spec.json](examples/.kiro/specs/password-reset/spec.json) |
-| [`requirements-init.md`](../.kiro/settings/templates/specs/requirements-init.md) | spec-init / spec-quick | 初期化直後の `requirements.md`（Project Description だけが入る） | — |
-| [`requirements.md`](../.kiro/settings/templates/specs/requirements.md) | spec-requirements | Introduction / Boundary Context（任意） / Requirement N（User Story と EARS の受け入れ基準） | [requirements.md](examples/.kiro/specs/password-reset/requirements.md) |
-| [`design.md`](../.kiro/settings/templates/specs/design.md) | spec-design | Overview → Boundary Commitments → Architecture → File Structure Plan → System Flows → Requirements Traceability → Components and Interfaces → Data Models → Error Handling → Testing Strategy … | [design.md](examples/.kiro/specs/password-reset/design.md) |
-| [`research.md`](../.kiro/settings/templates/specs/research.md) | spec-design / validate-gap | Summary / Research Log / Architecture Pattern Evaluation / Design Decisions / Risks / References | [research.md](examples/.kiro/specs/password-reset/research.md) |
-| [`tasks.md`](../.kiro/settings/templates/specs/tasks.md) | spec-tasks | チェックボックス形式のタスク書式（`(P)`、`_Requirements:_`、`_Boundary:_`、`_Depends:_`） | [tasks.md](examples/.kiro/specs/password-reset/tasks.md) |
+| [`init.json`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/shared/settings/templates/specs/init.json) | spec-init / spec-quick | `spec.json` の雛形。`phase`、`language`（`ja`）、`approvals.{requirements,design,tasks}.{generated,approved}`、`ready_for_implementation` | [spec.json](examples/.kiro/specs/password-reset/spec.json) |
+| [`requirements-init.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/shared/settings/templates/specs/requirements-init.md) | spec-init / spec-quick | 初期化直後の `requirements.md`（Project Description だけが入る） | — |
+| [`requirements.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/shared/settings/templates/specs/requirements.md) | spec-requirements | Introduction / Boundary Context（任意） / Requirement N（User Story と EARS の受け入れ基準） | [requirements.md](examples/.kiro/specs/password-reset/requirements.md) |
+| [`design.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/shared/settings/templates/specs/design.md) | spec-design | Overview → Boundary Commitments → Architecture → File Structure Plan → System Flows → Requirements Traceability → Components and Interfaces → Data Models → Error Handling → Testing Strategy … | [design.md](examples/.kiro/specs/password-reset/design.md) |
+| [`research.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/shared/settings/templates/specs/research.md) | spec-design / validate-gap | Summary / Research Log / Architecture Pattern Evaluation / Design Decisions / Risks / References | [research.md](examples/.kiro/specs/password-reset/research.md) |
+| [`tasks.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/shared/settings/templates/specs/tasks.md) | spec-tasks | チェックボックス形式のタスク書式（`(P)`、`_Requirements:_`、`_Boundary:_`、`_Depends:_`） | [tasks.md](examples/.kiro/specs/password-reset/tasks.md) |
 
 **`spec.json` の `phase` の移り変わり**: `initialized` → `requirements-generated` → `design-generated` → `tasks-generated`
 
@@ -573,9 +573,9 @@ flowchart LR
 
 | ファイル | 主な見出し | サンプル |
 |---|---|---|
-| [`product.md`](../.kiro/settings/templates/steering/product.md) | Core Capabilities / Target Use Cases / Value Proposition | [product.md](examples/.kiro/steering/product.md) |
-| [`tech.md`](../.kiro/settings/templates/steering/tech.md) | Architecture / Core Technologies / Key Libraries / Development Standards / Development Environment / Key Technical Decisions | [tech.md](examples/.kiro/steering/tech.md) |
-| [`structure.md`](../.kiro/settings/templates/steering/structure.md) | Organization Philosophy / Directory Patterns / Naming Conventions / Import Organization / Code Organization Principles | [structure.md](examples/.kiro/steering/structure.md) |
+| [`product.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/shared/settings/templates/steering/product.md) | Core Capabilities / Target Use Cases / Value Proposition | [product.md](examples/.kiro/steering/product.md) |
+| [`tech.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/shared/settings/templates/steering/tech.md) | Architecture / Core Technologies / Key Libraries / Development Standards / Development Environment / Key Technical Decisions | [tech.md](examples/.kiro/steering/tech.md) |
+| [`structure.md`](https://github.com/gotalab/cc-sdd/blob/v3.1.0/tools/cc-sdd/templates/shared/settings/templates/steering/structure.md) | Organization Philosophy / Directory Patterns / Naming Conventions / Import Organization / Code Organization Principles | [structure.md](examples/.kiro/steering/structure.md) |
 
 ### 9.3 `steering-custom/` — カスタム steering 用（7 ファイル）
 
