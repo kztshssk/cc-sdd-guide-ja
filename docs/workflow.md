@@ -4,6 +4,7 @@ cc-sdd（v3.1.0、Claude Code Skills 版）で開発を進めるときに、**�
 
 - 各スキルの詳しい説明: [skills.md](skills.md)
 - インストール方法: [installation.md](installation.md)
+- 生成ファイルのサンプル: [examples/](examples/README.md)（説明と現物を見比べられます）
 - 操作できる HTML 版: `workflow.html`（コマンドをクリックすると入出力の詳細が開きます）
 
 ---
@@ -18,7 +19,7 @@ AI にいきなり「作って」と頼むと、前提の食い違いや作業�
 
 | | steering | spec |
 |---|---|---|
-| 置き場所 | `.kiro/steering/` | `.kiro/specs/<機能名>/` |
+| 置き場所 | `.kiro/steering/` | `.kiro/specs/<機能名>/`（[例](examples/.kiro/specs/password-reset/)） |
 | 単位 | プロジェクトに 1 セット | 機能ごとに 1 セット |
 | 中身 | プロダクトの目的、技術スタック、構成ルール（**ずっと有効な前提知識**） | その機能の要件、設計、タスク（**作るものの約束事**） |
 | 寿命 | 長い（コードに合わせて更新し続ける） | 機能の実装が終われば役目を終える |
@@ -34,7 +35,7 @@ AI にいきなり「作って」と頼むと、前提の食い違いや作業�
 | （準備） | spec の器を作る | `/kiro-spec-init` | `spec.json`、`requirements.md` の雛形 | `initialized` |
 | **requirements**（要件） | 何を作るか | `/kiro-spec-requirements` | `requirements.md` | `requirements-generated` |
 | **design**（設計） | どう作るか | `/kiro-spec-design` | `design.md` | `design-generated` |
-| **tasks**（タスク） | どの順で作るか | `/kiro-spec-tasks` | `tasks.md` | `tasks-generated` |
+| **tasks**（タスク） | どの順で作るか | `/kiro-spec-tasks` | [`tasks.md`](examples/.kiro/specs/password-reset/tasks.md) | `tasks-generated` |
 | 実装 | 作る | `/kiro-impl` | コードとコミット | （変わらない） |
 
 **基本ルール**：requirements・design・tasks の 3 フェーズでは、それぞれ人間が内容を確認・承認してから次のフェーズへ進みます。コマンドに付ける `-y` は「前のフェーズを承認済みにしてから進む」という指定で、急ぐときにだけ使います（下の「承認のしかた」を参照）。
@@ -116,8 +117,8 @@ flowchart LR
     Task["tasks.md<br/>タスク 2.1<br/>リンク発行フロー"]
     Commit["コミット<br/>feat(password-reset):<br/>リンク発行フロー"]
     AC -->|このコンポーネントが満たす| Comp
-    AC -->|_Requirements: 1.1_| Task
-    Comp -->|_Boundary: TokenService_| Task
+    AC -->|#95;Requirements: 1.1#95;| Task
+    Comp -->|#95;Boundary: TokenService#95;| Task
     Task -->|/kiro-impl が実装| Commit
 ```
 
@@ -129,14 +130,14 @@ flowchart LR
 
 | 用語 | 意味 | 置き場所 |
 |---|---|---|
-| steering | すべての spec が前提にする知識（目的、技術、構成ルール、領域別の規約） | `.kiro/steering/*.md` |
-| roadmap | 複数の spec に分けるときの全体計画。spec を依存順に並べ、終わったものに `[x]` を付ける | `.kiro/steering/roadmap.md` |
-| feature / spec | 1 つの機能と、それについての文書一式。機能名＝ディレクトリ名 | `.kiro/specs/<機能名>/` |
-| spec.json | spec の状態（`phase`）と承認（`approvals`）。要件と設計は、ここを書き換えて承認する | `.kiro/specs/<機能名>/spec.json` |
-| requirements | 何を作るか（WHAT）。ユーザーから見た振る舞い | `requirements.md` |
+| steering | すべての spec が前提にする知識（目的、技術、構成ルール、領域別の規約） | `.kiro/steering/*.md`（例: [product.md](examples/.kiro/steering/product.md)、[tech.md](examples/.kiro/steering/tech.md)、[structure.md](examples/.kiro/steering/structure.md)） |
+| roadmap | 複数の spec に分けるときの全体計画。spec を依存順に並べ、終わったものに `[x]` を付ける | `.kiro/steering/roadmap.md`（[例](examples/.kiro/steering/roadmap.md)） |
+| feature / spec | 1 つの機能と、それについての文書一式。機能名＝ディレクトリ名 | `.kiro/specs/<機能名>/`（[例](examples/.kiro/specs/password-reset/)） |
+| spec.json | spec の状態（`phase`）と承認（`approvals`）。要件と設計は、ここを書き換えて承認する | `.kiro/specs/<機能名>/spec.json`（[例](examples/.kiro/specs/password-reset/spec.json)） |
+| requirements | 何を作るか（WHAT）。ユーザーから見た振る舞い | `requirements.md`（[例](examples/.kiro/specs/password-reset/requirements.md)） |
 | 受け入れ基準 | EARS 形式（下記）で書いた、検証できる振る舞い。番号 `N.M` が要件 ID になる | `requirements.md` の各 Requirement の下 |
-| design | どう作るか（HOW）。境界、コンポーネント、ファイル構成 | `design.md` |
-| tasks | どの順で作るか。サブタスクを並べた実装計画 | `tasks.md` |
+| design | どう作るか（HOW）。境界、コンポーネント、ファイル構成 | `design.md`（[例](examples/.kiro/specs/password-reset/design.md)） |
+| tasks | どの順で作るか。サブタスクを並べた実装計画 | `tasks.md`（[例](examples/.kiro/specs/password-reset/tasks.md)） |
 | サブタスク | 1〜3 時間の実行単位。番号 `N.M`（要件 ID と同じ形）。`_Requirements:_` と `_Boundary:_` を持つ | `tasks.md` |
 | コード（コミット） | `/kiro-impl` がサブタスク 1 つにつき 1 コミットずつ作る | リポジトリ |
 
@@ -265,20 +266,20 @@ flowchart LR
 
 ### 3.2 早見表
 
-「順」は実行する順番です。「任意」の行は、必要なときだけ実行するコマンドです。
+「順」は実行する順番です。「できあがるもの」のリンクから、[サンプル](examples/README.md)の現物を開けます。「任意」の行は、必要なときだけ実行するコマンドです。
 
 | 順 | コマンド | 主な入力 | できあがるもの | spec.json の変化 | 🧑 人間がやること |
 |---|---|---|---|---|---|
-| 0 | `/kiro-steering` | ソースコード、README、設定ファイル | `steering/product.md`、`tech.md`、`structure.md` | — | 生成された steering を読んで確認する |
+| 0 | `/kiro-steering` | ソースコード、README、設定ファイル | [`steering/product.md`](examples/.kiro/steering/product.md)、[`tech.md`](examples/.kiro/steering/tech.md)、[`structure.md`](examples/.kiro/steering/structure.md) | — | 生成された steering を読んで確認する |
 | 任意 | `/kiro-steering-custom` | 領域名（実行後に質問される）、ソースコード | `steering/<名前>.md` | — | 領域を答える |
-| 1 | `/kiro-discovery <アイデア>` | アイデア文、既存 spec 一覧、steering | `specs/<機能名>/brief.md`、（複数 spec なら）`steering/roadmap.md` | — | 質問に 1 問ずつ答え、進め方と方式を選ぶ |
-| 2 | `/kiro-spec-init <説明>` | 説明文または `brief.md` | `spec.json`、`requirements.md`（説明欄だけが入った雛形） | `phase: initialized` | 説明が足りなければ質問に答える |
-| 3 | `/kiro-spec-requirements <機能名>` | `requirements.md` の説明欄、`brief.md`、steering | `requirements.md`（EARS 形式の要件） | `requirements-generated` | **要件を読んで承認する** |
-| 任意 | `/kiro-validate-gap <機能名>` | `requirements.md`、既存コード | `research.md` に追記（既存コードとの差の分析、実装案 A/B/C） | — | 読んで設計の参考にする |
-| 4 | `/kiro-spec-design <機能名> [-y]` | 承認済みの `requirements.md`、`research.md`、steering | `design.md`、`research.md` | `design-generated` | **設計を読んで承認する** |
+| 1 | `/kiro-discovery <アイデア>` | アイデア文、既存 spec 一覧、steering | [`specs/<機能名>/brief.md`](examples/.kiro/specs/password-reset/brief.md)、（複数 spec なら）[`steering/roadmap.md`](examples/.kiro/steering/roadmap.md) | — | 質問に 1 問ずつ答え、進め方と方式を選ぶ |
+| 2 | `/kiro-spec-init <説明>` | 説明文または `brief.md` | [`spec.json`](examples/.kiro/specs/password-reset/spec.json)、`requirements.md`（説明欄だけが入った雛形） | `phase: initialized` | 説明が足りなければ質問に答える |
+| 3 | `/kiro-spec-requirements <機能名>` | `requirements.md` の説明欄、`brief.md`、steering | [`requirements.md`](examples/.kiro/specs/password-reset/requirements.md)（EARS 形式の要件） | `requirements-generated` | **要件を読んで承認する** |
+| 任意 | `/kiro-validate-gap <機能名>` | `requirements.md`、既存コード | [`research.md`](examples/.kiro/specs/password-reset/research.md) に追記（既存コードとの差の分析、実装案 A/B/C） | — | 読んで設計の参考にする |
+| 4 | `/kiro-spec-design <機能名> [-y]` | 承認済みの `requirements.md`、`research.md`、steering | [`design.md`](examples/.kiro/specs/password-reset/design.md)、[`research.md`](examples/.kiro/specs/password-reset/research.md) | `design-generated` | **設計を読んで承認する** |
 | 任意 | `/kiro-validate-design <機能名>` | `requirements.md`、`design.md` | （チャットに表示）指摘 3 件以内と GO/NO-GO | — | 議論して直すかどうかを決める |
 | 5 | `/kiro-spec-tasks <機能名> [-y] [--sequential]` | 承認済みの `requirements.md` と `design.md` | `tasks.md` | `tasks-generated` → 承認すると `tasks.approved: true` | **最後の質問に答えてタスクを承認する** |
-| 6 | `/kiro-impl <機能名> [番号] [--review ...]` | 承認済みの `tasks.md`、要件、設計、steering | 実装コードとテスト、`tasks.md` の `[x]`、タスクごとのコミット | — | Blocked（自動では解決できず保留になったタスク）や STOP_FOR_HUMAN（人間の判断待ちで停止）に対応する |
+| 6 | `/kiro-impl <機能名> [番号] [--review ...]` | 承認済みの `tasks.md`、要件、設計、steering | 実装コードとテスト、[`tasks.md`](examples/.kiro/specs/password-reset/tasks.md) の `[x]`、タスクごとのコミット | — | Blocked（自動では解決できず保留になったタスク）や STOP_FOR_HUMAN（人間の判断待ちで停止）に対応する |
 | 7 | `/kiro-validate-impl <機能名>` | spec 一式、コード、テスト結果 | （チャットに表示）Validation Report: GO / NO-GO / MANUAL_VERIFY_REQUIRED（自動では確かめきれず、人の確認が必要） | — | 判定に応じて次の行動を決める |
 | いつでも | `/kiro-spec-status <機能名>` | spec 一式 | （チャットに表示）進捗レポート | — | — |
 
@@ -311,7 +312,7 @@ flowchart TD
     Rev -. REJECTED 1〜2 回目 .-> Imp
     Rev -->|REJECTED 3 回目| Dbg
     Dbg -. RETRY_TASK .-> Imp
-    Dbg -->|BLOCK_TASK| Blk["tasks.md に _Blocked:_ を記録<br/>次のタスクへ"]
+    Dbg -->|BLOCK_TASK| Blk["tasks.md に #95;Blocked:#95; を記録<br/>次のタスクへ"]
     Dbg -->|STOP_FOR_HUMAN| Hum{{"🧑 人間が確認<br/>機能全体を停止"}}
     Ver --> Commit["チェックを付けて、そのタスクで変えたファイルだけをコミット"]
     Commit --> Notes["学びを Implementation Notes に追記"]
@@ -333,7 +334,7 @@ flowchart TD
 
 ## 5. 具体例：「パスワード再設定機能」を作る
 
-既存の Web アプリに、パスワード再設定機能を追加する流れを順に追います。ファイルの中身は、各テンプレートの形式に沿った **例** です。
+既存の Web アプリに、パスワード再設定機能を追加する流れを順に追います。ファイルの中身は、各テンプレートの形式に沿った **例** です。各 Step の「📄 サンプル」から、抜粋ではない完全なファイルを開けます（[examples/](examples/README.md)）。
 
 ### Step 0 — steering を用意する（最初の 1 回だけ）
 
@@ -342,6 +343,8 @@ flowchart TD
 ```
 
 → `.kiro/steering/tech.md` などができます。例えば次のような内容です。
+
+📄 サンプル: [product.md](examples/.kiro/steering/product.md)、[tech.md](examples/.kiro/steering/tech.md)、[structure.md](examples/.kiro/steering/structure.md)
 
 ```markdown
 ## Core Technologies
@@ -356,6 +359,8 @@ flowchart TD
 ```
 
 → 1 問ずつ質問されます（誰が困っているか、範囲外は何か、など）。spec 1 つで済む（2 章のパス C）と判定されると、次のファイルができます。
+
+📄 サンプル: [brief.md](examples/.kiro/specs/password-reset/brief.md)（パス D になった場合の例: [roadmap.md](examples/.kiro/steering/roadmap.md)）
 
 ```markdown
 # .kiro/specs/password-reset/brief.md
@@ -374,6 +379,8 @@ flowchart TD
 
 → `spec.json`（`"phase": "initialized"`、`"language": "ja"`）と、説明欄だけの `requirements.md` ができます。
 
+📄 サンプル: [spec.json](examples/.kiro/specs/password-reset/spec.json)（サンプルは実装途中の状態なので、`phase` と `approvals` は先まで進んでいます）
+
 ### Step 3 — 要件を作る
 
 ```text
@@ -381,6 +388,8 @@ flowchart TD
 ```
 
 → `requirements.md` に EARS 形式の要件が入ります。`When`・`If`・`shall` などのキーワードは英語のまま残り、残りの部分が日本語で書かれます（1.3 の用語集を参照）。受け入れ基準の 1 番目が「要件 1.1」、2 番目が「要件 1.2」です。
+
+📄 サンプル: [requirements.md](examples/.kiro/specs/password-reset/requirements.md)、[research.md](examples/.kiro/specs/password-reset/research.md)（`/kiro-validate-gap` の結果を含む）
 
 ```markdown
 ### Requirement 1: 再設定リンクの発行
@@ -400,6 +409,8 @@ flowchart TD
 ```
 
 → `design.md` ができます。境界（この spec が持つもの・持たないもの）、ファイル構成の計画、コンポーネント、要件番号との対応表などが入ります。
+
+📄 サンプル: [design.md](examples/.kiro/specs/password-reset/design.md)
 
 ```markdown
 ## Boundary Commitments
@@ -426,6 +437,8 @@ flowchart TD
 
 → `tasks.md` ができ、最後に「承認しますか？」と聞かれます。
 
+📄 サンプル: [tasks.md](examples/.kiro/specs/password-reset/tasks.md)
+
 ```markdown
 - [ ] 1. 基盤: トークン保存用のスキーマとテスト環境
 - [ ] 1.1 再設定トークンを保存できるようにする
@@ -435,7 +448,7 @@ flowchart TD
 - [ ] 2. コア機能
 - [ ] 2.1 (P) リンク発行フロー
   - _Boundary: TokenService_
-  - _Requirements: 1.1, 1.2_
+  - _Requirements: 1.1, 1.3_
 ```
 
 `1.`・`2.` は作業のまとまり、`1.1`・`2.1` が実際に実装するサブタスクです。`_Requirements:_` はそのタスクが満たす要件の番号、`_Boundary:_` は担当するコンポーネント、`(P)` は並行して進められるという印です。
@@ -449,6 +462,8 @@ flowchart TD
 ```
 
 → タスク 1 つごとに「テストを書く → 実装する → レビュー → コミット」を繰り返します。コミットメッセージの例は `feat(password-reset): 再設定トークンを保存できるようにする` です。完了したタスクには `tasks.md` で `[x]` が付きます。
+
+📄 サンプル: [tasks.md](examples/.kiro/specs/password-reset/tasks.md)（1.1 と 2.1 が完了し、末尾の `Implementation Notes` に 2 行追記された状態）
 
 ### Step 7 — 最終検証
 
