@@ -36,7 +36,111 @@ AI にいきなり「作って」と頼むと、前提の食い違いや作業�
 
 ---
 
-## 1. メインループ（全体図）
+## 1. 概念モデル
+
+### 1.1 用語の関係（全体像）
+
+線の両端の記号は「いくつ対応するか」を表します（`||` = ちょうど 1、`o|` = 0 か 1、`|{` = 1 以上、`o{` = 0 以上）。
+
+```mermaid
+erDiagram
+    Project ||--|| Steering : "前提知識を持つ"
+    Project ||--o| Roadmap : "複数 spec に分ける場合"
+    Project ||--o{ Spec : "機能ごとに 1 つ"
+    Roadmap ||--|{ Spec : "依存順に並べる"
+    Spec ||--o| Brief : "discovery の結論"
+    Spec ||--|| SpecJson : "状態と承認"
+    Spec ||--|| Requirements : "WHAT"
+    Spec ||--o| Research : "調査ログ"
+    Spec ||--|| Design : "HOW"
+    Spec ||--|| Tasks : "実装計画"
+    Requirements ||--|{ RequirementArea : "Requirement N"
+    RequirementArea ||--|{ AcceptanceCriterion : "N.M"
+    Design ||--|{ Component : "責務の単位"
+    Component ||--|{ PlannedFile : "File Structure Plan"
+    Component }|--|{ AcceptanceCriterion : "満たす"
+    Tasks ||--|{ MajorTask : "N"
+    MajorTask ||--|{ SubTask : "N.M"
+    SubTask }|--|{ AcceptanceCriterion : "_Requirements:_"
+    SubTask }o--|{ Component : "_Boundary:_"
+    SubTask }o--o{ SubTask : "_Depends:_"
+    SubTask ||--o| Commit : "kiro-impl"
+    SubTask ||--o{ ReviewVerdict : "レビュー"
+    Tasks ||--o{ ImplementationNote : "学びの蓄積"
+```
+
+**押さえておきたい 3 点**
+
+1. **feature と spec は同じものを指します。** `/kiro-spec-init` で決めた機能名（例: `password-reset`）が、そのまま `.kiro/specs/password-reset/` というディレクトリ名と、`spec.json` の `feature_name` になります。「spec」は 1 つの feature について書いた文書一式のことです。
+2. **要件 ID は「受け入れ基準」の番号です。** `requirements.md` は「Requirement 1, 2 …（要件の領域）」の下に「受け入れ基準 1.1, 1.2 …」を持ちます。design・tasks・review が参照するのは、この `N.M` です。
+3. **要件 ID とタスク ID は同じ形をしています。** `_Requirements: 1.2_` の「1.2」は受け入れ基準の番号、「タスク 1.2」はサブタスクの番号です。会話やレビューでは「要件 1.2」「タスク 1.2」のように、どちらの番号かを言い分けてください。
+
+### 1.2 ID のつながり（トレーサビリティ）
+
+要件から実装まで、番号と名前で 1 本の鎖のようにつながっています。レビューと最終検証では、この鎖が途切れていないかを確認します。
+
+```mermaid
+flowchart LR
+    Area["要件の領域<br/>Requirement N"] --> AC["受け入れ基準<br/>N.M（EARS）"]
+    AC -->|対応表で割り当て| Comp["コンポーネント<br/>design.md"]
+    Comp -->|File Structure Plan| File["ファイル<br/>パスと責務"]
+    AC -->|_Requirements: N.M_| Sub["サブタスク<br/>tasks.md"]
+    Comp -->|_Boundary: 名前_| Sub
+    Sub -->|kiro-impl| Commit["コミット<br/>feat(機能): …"]
+    Commit --> Rev["Review Verdict"]
+    Rev -. 受け入れ基準と照合 .-> AC
+    Rev -. 境界と照合 .-> Comp
+```
+
+**具体例（6 章の「パスワード再設定機能」）**
+
+| 段階 | 実物 |
+|---|---|
+| 要件の領域 | `Requirement 1: 再設定リンクの発行` |
+| 受け入れ基準 | `1.1` When ユーザーが登録済みメールアドレスを送信する, the 認証サービス shall 有効期限 30 分の再設定リンクを送信する |
+| コンポーネント | `TokenService`（design.md の Components と対応表に `1.1` を記載） |
+| ファイル | `src/features/password-reset/token.ts` — トークン生成と検証 |
+| サブタスク | `2.1 (P) リンク発行フロー` に `_Requirements: 1.1, 1.2_` と `_Boundary: TokenService_` |
+| コミット | `feat(password-reset): リンク発行フロー` |
+| レビュー | `VERDICT: APPROVED`（受け入れ基準 1.1, 1.2 を満たし、`TokenService` の範囲内に収まっていることを確認） |
+
+### 1.3 Boundary（責務の範囲）の引き継ぎ
+
+「この spec が何を持ち、何を持たないか」は、フェーズごとに呼び名を変えて最後まで引き継がれます。
+
+```mermaid
+flowchart LR
+    B1["brief.md<br/>Boundary Candidates<br/>分け目の候補"] --> B2["requirements.md<br/>Boundary Context<br/>含む・含まない範囲"]
+    B2 --> B3["design.md<br/>Boundary Commitments<br/>持つもの・持たないもの<br/>許可する依存・再検証の条件"]
+    B3 --> B4["tasks.md<br/>_Boundary:_<br/>タスクが触ってよい範囲"]
+    B4 --> B5["review と validate-impl<br/>Boundary Violations<br/>はみ出しを検出"]
+```
+
+### 1.4 用語集
+
+| 用語 | 意味 | 置き場所 | 数 |
+|---|---|---|---|
+| プロジェクト | cc-sdd を入れたリポジトリ全体 | リポジトリのルート | 1 |
+| ステアリング | すべての spec が前提にする知識（目的、技術、構成ルール、領域別の規約） | `.kiro/steering/*.md` | コア 3 ファイル＋カスタムは任意 |
+| roadmap | 複数の spec に分けるときの全体計画。spec を依存順に並べる | `.kiro/steering/roadmap.md` | 0〜1（discovery のパス D/E のときに作られる） |
+| feature / spec | 1 つの機能と、それについての文書一式。機能名＝ディレクトリ名 | `.kiro/specs/<機能名>/` | 機能の数だけ |
+| brief | discovery で決めた問題、方針、範囲 | `brief.md` | spec ごとに 0〜1 |
+| spec.json | フェーズ（`phase`）、承認（`approvals`）、言語 | `spec.json` | spec ごとに 1 |
+| 要件の領域 | 関連する振る舞いのまとまり。ユーザーストーリー（Objective）を持つ | `requirements.md` の `Requirement N` | 1 以上 |
+| 受け入れ基準 | EARS 形式で書いた、検証できる振る舞い。**設計・タスクが参照する要件 ID** | `requirements.md` の `N.M` | 領域ごとに 1 以上 |
+| research | 調査ログ、設計判断、ギャップ分析 | `research.md` | spec ごとに 0〜1 |
+| design | HOW。境界、アーキテクチャ、コンポーネント、ファイル構成の計画 | `design.md` | spec ごとに 1 |
+| コンポーネント | design の中の責務の単位。どの受け入れ基準を満たすかを持つ | `design.md` の Components | 1 以上 |
+| File Structure Plan | コンポーネントを実装するファイルのパスと責務 | `design.md` | 1 以上 |
+| 大タスク | Foundation → Core → Integration → Validation のまとまり。**それ自体は実行単位ではない** | `tasks.md` の `N.` | 1 以上 |
+| サブタスク | 1〜3 時間の実行単位。`(P)`、`_Requirements:_`、`_Boundary:_`、`_Depends:_` を持つ | `tasks.md` の `N.M` | 大タスクごとに 1 以上 |
+| コミット | サブタスク 1 つにつき 1 つ | git の履歴 | サブタスクごとに 0〜1（Blocked ならなし） |
+| Review Verdict | サブタスクのレビュー結果（APPROVED / REJECTED） | チャットへの出力（ファイルには残らない） | 差し戻しの回数分 |
+| Implementation Notes | 実装中に分かった、タスクをまたぐ注意点 | `tasks.md` の末尾 | 0 以上 |
+
+---
+
+## 2. メインループ（全体図）
 
 実線の矢印が通常の流れ、点線の矢印が戻り道（ループ）です。🧑 は人間が判断するポイントを表します。
 
@@ -49,7 +153,7 @@ flowchart TD
     Route -->|A: 既存スペックを拡張| Req
     Route -->|B: スペック不要| Direct([直接実装])
     Route -->|C: スペック 1 つ| Init["/kiro-spec-init"]
-    Route -->|D/E: 複数スペック| Batch["/kiro-spec-batch<br/>3 章参照"]
+    Route -->|D/E: 複数スペック| Batch["/kiro-spec-batch<br/>4 章参照"]
 
     Init --> Req["/kiro-spec-requirements"]
     Req --> G1{{"🧑 要件を承認"}}
@@ -62,7 +166,7 @@ flowchart TD
     G2 --> Tasks["/kiro-spec-tasks"]
     VD -->|GO| Tasks
     Tasks --> G3{{"🧑 タスクを承認"}}
-    G3 --> Impl["/kiro-impl<br/>4 章参照"]
+    G3 --> Impl["/kiro-impl<br/>5 章参照"]
     Impl --> VI["/kiro-validate-impl"]
     VI -->|GO| Done([機能完成])
     VI -. NO-GO .-> Impl
@@ -80,7 +184,7 @@ flowchart TD
 |---|---|---|
 | 欠落差し戻し | design → requirements、tasks → design | 各フェーズのレビューゲートで、前のフェーズにあるべき情報が欠けていると分かったとき（その状態のまま書き進めずに止まる） |
 | 設計レビュー | validate-design → design | GO/NO-GO 判定が NO-GO |
-| タスク内ループ | impl の内部 | レビューで差し戻されたら実装し直す（最大 2 回）→ それでもだめなら debug（最大 2 ラウンド）。4 章参照 |
+| タスク内ループ | impl の内部 | レビューで差し戻されたら実装し直す（最大 2 回）→ それでもだめなら debug（最大 2 ラウンド）。5 章参照 |
 | 計画の見直し | impl → tasks | debug が `STOP_FOR_HUMAN` と判断した（タスクの順序や分け方に問題がある） |
 | 最終検証 | validate-impl → impl | NO-GO（修正は最大 3 回まで） |
 | 次の機能 | 完成 → discovery | `roadmap.md` に次のスペックが残っているとき（もう一度 discovery を実行して続きから進める） |
@@ -90,9 +194,9 @@ flowchart TD
 
 ---
 
-## 2. コマンドごとの入力と出力
+## 3. コマンドごとの入力と出力
 
-### 2.1 ファイルの流れ（図）
+### 3.1 ファイルの流れ（図）
 
 左が入力として読むファイル、右が作成・更新するファイルです。テンプレート（`.kiro/settings/templates/`）とスキル付属の `rules/` は、どのコマンドも読むため図では省略しています。
 
@@ -135,7 +239,7 @@ flowchart LR
     c_impl --> tasks
 ```
 
-### 2.2 早見表
+### 3.2 早見表
 
 | # | コマンド | 主な入力 | できあがるもの | spec.json の変化 | 🧑 人間がやること |
 |---|---|---|---|---|---|
@@ -160,7 +264,7 @@ flowchart LR
 
 ---
 
-## 3. 近道コマンド：どの区間をまとめて実行するか
+## 4. 近道コマンド：どの区間をまとめて実行するか
 
 ```mermaid
 flowchart LR
@@ -187,7 +291,7 @@ flowchart LR
 
 ---
 
-## 4. `/kiro-impl` の内部ループ
+## 5. `/kiro-impl` の内部ループ
 
 自律モード（タスク番号を指定しないとき）では、タスク 1 つごとに次のサイクルを回します。
 
@@ -221,7 +325,7 @@ flowchart TD
 
 ---
 
-## 5. 具体例：「パスワード再設定機能」を作る
+## 6. 具体例：「パスワード再設定機能」を作る
 
 既存の Web アプリに、パスワード再設定機能を追加する流れを順に追います。ファイルの中身は、各テンプレートの形式に沿った **例** です。
 
@@ -352,7 +456,7 @@ GO なら完成です。新しく増えたパターンを記録するため、�
 
 ---
 
-## 6. `spec.json` の状態遷移
+## 7. `spec.json` の状態遷移
 
 ```mermaid
 stateDiagram-v2
