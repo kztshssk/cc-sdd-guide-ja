@@ -184,8 +184,8 @@ html { scroll-behavior: smooth; }
         <p>AI にいきなり「作って」と頼むと、前提の食い違いや作業範囲の膨らみがコードの中に埋もれます。cc-sdd では要件・設計・タスクを先にファイルとして書き出し、人間が確認してから実装します。前提がファイルに残るので、セッションや担当者が変わっても同じ前提で続けられます。</p>
       </div>
       <div>
-        <h3>ステアリングとスペック</h3>
-        <p><strong>ステアリング</strong>（<code>.kiro/steering/</code>）はプロジェクトに 1 セット。目的・技術スタック・構成ルールなど、ずっと有効な前提知識です。</p>
+        <h3>steering とスペック</h3>
+        <p><strong>steering</strong>（<code>.kiro/steering/</code>）はプロジェクトに 1 セット。目的・技術スタック・構成ルールなど、ずっと有効な前提知識です。</p>
         <p><strong>スペック</strong>（<code>.kiro/specs/&lt;機能名&gt;/</code>）は機能ごとに 1 セット。その機能の要件・設計・タスクです。</p>
       </div>
       <div>
@@ -231,7 +231,7 @@ html { scroll-behavior: smooth; }
 flowchart TB
     subgraph Project["プロジェクト（リポジトリ）"]
         direction TB
-        subgraph Steering[".kiro/steering/ … ステアリング（全 spec 共通の前提知識）"]
+        subgraph Steering[".kiro/steering/ … steering（全 spec 共通の前提知識）"]
             direction LR
             Core["product.md・tech.md・structure.md"]
             Custom["カスタム<br/>api-standards.md など"]
@@ -253,7 +253,7 @@ flowchart TB
     style Roadmap stroke-dasharray: 5 5
 </pre>
     </div>
-    <p class="lede">ステアリングはプロジェクトに 1 セット、spec は機能の数だけあります。<code>roadmap.md</code>（点線）は、discovery で「複数の spec に分ける」と判定されたときだけ作られます。</p>
+    <p class="lede">steering はプロジェクトに 1 セット、spec は機能の数だけあります。<code>roadmap.md</code>（点線）は、discovery で「複数の spec に分ける」と判定されたときだけ作られます。</p>
 
     <h3>具体例でたどるつながり</h3>
     <p class="lede">「パスワード再設定機能」で、要件がコミットになるまでをたどります。</p>
@@ -277,7 +277,7 @@ flowchart LR
       <table>
         <thead><tr><th>用語</th><th>意味</th><th>置き場所</th></tr></thead>
         <tbody>
-          <tr><td>ステアリング</td><td>すべての spec が前提にする知識（目的、技術、構成ルール、領域別の規約）</td><td><code>.kiro/steering/*.md</code></td></tr>
+          <tr><td>steering</td><td>すべての spec が前提にする知識（目的、技術、構成ルール、領域別の規約）</td><td><code>.kiro/steering/*.md</code></td></tr>
           <tr><td>roadmap</td><td>複数の spec に分けるときの全体計画。spec を依存順に並べ、終わったものに <code>[x]</code> を付ける</td><td><code>.kiro/steering/roadmap.md</code></td></tr>
           <tr><td>feature / spec</td><td>1 つの機能と、それについての文書一式。機能名＝ディレクトリ名</td><td><code>.kiro/specs/&lt;機能名&gt;/</code></td></tr>
           <tr><td>spec.json</td><td>spec の状態（<code>phase</code>）と承認（<code>approvals</code>）。要件と設計は、ここを書き換えて承認する</td><td><code>.kiro/specs/&lt;機能名&gt;/spec.json</code></td></tr>
@@ -341,7 +341,7 @@ flowchart TD
           <tr><td>計画の見直し</td><td><code>impl → tasks</code></td><td>debug が <code>STOP_FOR_HUMAN</code> と判断した（タスクの順序や分け方に問題がある）</td></tr>
           <tr><td>最終検証</td><td><code>validate-impl → impl</code></td><td>NO-GO（修正は 3 回まで）</td></tr>
           <tr><td>次の機能</td><td><code>完成 → discovery</code></td><td><code>roadmap.md</code> に次のスペックが残っている</td></tr>
-          <tr><td>ステアリング同期</td><td><code>完成 → steering</code></td><td>コードに新しいパターンが増えた（既存ファイルがあると自動で Sync モードになる）</td></tr>
+          <tr><td>steering 同期</td><td><code>完成 → steering</code></td><td>コードに新しいパターンが増えた（既存ファイルがあると自動で Sync モードになる）</td></tr>
         </tbody>
       </table>
     </div>
@@ -473,7 +473,7 @@ const CMDS = [
   { group: "準備" },
   { id: "kiro-steering", cmd: "/kiro-steering", syntax: "/kiro-steering",
     io: { code: "r", steer: "rw" },
-    what: "プロジェクト全体の前提知識（ステアリング）を作る、またはコードに合わせて更新する。",
+    what: "プロジェクト全体の前提知識（steering）を作る、またはコードに合わせて更新する。",
     inputs: ["ソースコード", "README / package.json などの設定ファイル", "templates/steering/*", "既存の .kiro/steering/*.md（Sync のとき）"],
     outputs: [".kiro/steering/product.md", ".kiro/steering/tech.md", ".kiro/steering/structure.md"],
     spec: "変化なし",
@@ -483,7 +483,7 @@ const CMDS = [
     loops: ["機能が完成してコードに新しいパターンが増えたら、もう一度実行して Sync する"] },
   { id: "kiro-steering-custom", cmd: "/kiro-steering-custom", syntax: "/kiro-steering-custom", optional: true,
     io: { code: "r", steer: "w" },
-    what: "API 規約やテスト方針など、特定領域のステアリングを追加する。",
+    what: "API 規約やテスト方針など、特定領域の steering を追加する。",
     inputs: ["領域名（実行後に質問される）", "templates/steering-custom/<名前>.md（あれば）", "ソースコード"],
     outputs: [".kiro/steering/<名前>.md"],
     spec: "変化なし",
@@ -515,7 +515,7 @@ const CMDS = [
   { id: "kiro-spec-requirements", cmd: "/kiro-spec-requirements", syntax: "/kiro-spec-requirements <機能>",
     io: { steer: "r", brief: "r", spec: "rw", req: "rw", code: "r" },
     what: "ユーザーから見た振る舞いを、EARS 形式（When / If / While … shall）の要件として書く。技術の話は書かない。",
-    inputs: ["requirements.md の説明欄", "brief.md", "spec.json（言語）", "ステアリング", "rules/ears-format.md, requirements-review-gate.md"],
+    inputs: ["requirements.md の説明欄", "brief.md", "spec.json（言語）", "steering", "rules/ears-format.md, requirements-review-gate.md"],
     outputs: ["requirements.md（Requirement 1, 2 … と受け入れ基準）"],
     spec: "phase: requirements-generated、requirements.generated: true",
     human: ["範囲が曖昧なら質問に答える", "要件を読んで承認する（spec.json の requirements.approved を true にする、または次のコマンドを -y で実行）"],
@@ -524,7 +524,7 @@ const CMDS = [
   { id: "kiro-validate-gap", cmd: "/kiro-validate-gap", syntax: "/kiro-validate-gap <機能>", optional: true,
     io: { steer: "r", spec: "r", req: "r", res: "rw", code: "r" },
     what: "要件と既存コードのギャップを分析し、実装案（拡張 / 新規 / 組み合わせ）を比べる。既存コードがあるプロジェクト向け。",
-    inputs: ["requirements.md", "既存コード", "ステアリング", "rules/gap-analysis.md"],
+    inputs: ["requirements.md", "既存コード", "steering", "rules/gap-analysis.md"],
     outputs: ["research.md に追記（既存の内容は --- で区切って残す）"],
     spec: "変化なし",
     human: ["結果を読み、設計で考慮すべき点を把握する"],
@@ -532,7 +532,7 @@ const CMDS = [
   { id: "kiro-spec-design", cmd: "/kiro-spec-design", syntax: "/kiro-spec-design <機能> [-y]",
     io: { steer: "r", spec: "rw", req: "r", res: "rw", des: "rw", code: "r" },
     what: "要件（WHAT）を技術設計（HOW）に落とす。境界・ファイル構成の計画・コンポーネント・要件との対応表を作る。",
-    inputs: ["承認済みの requirements.md", "research.md（あれば）", "既存の design.md（あれば更新）", "ステアリング", "rules/design-*.md"],
+    inputs: ["承認済みの requirements.md", "research.md（あれば）", "既存の design.md（あれば更新）", "steering", "rules/design-*.md"],
     outputs: ["design.md", "research.md（調査ログと設計判断）"],
     spec: "phase: design-generated、design.generated: true、requirements.approved: true",
     human: ["設計を読んで承認する（design.approved を true にする、または次のコマンドを -y で実行）"],
@@ -542,7 +542,7 @@ const CMDS = [
   { id: "kiro-validate-design", cmd: "/kiro-validate-design", syntax: "/kiro-validate-design <機能>", optional: true,
     io: { steer: "r", spec: "r", req: "r", des: "r", code: "r" },
     what: "設計を対話しながらレビューし、重大な指摘 3 件以内と GO/NO-GO を出す。",
-    inputs: ["requirements.md", "design.md", "ステアリング", "rules/design-review.md"],
+    inputs: ["requirements.md", "design.md", "steering", "rules/design-review.md"],
     outputs: ["チャットに表示（ファイルは書かない）: 指摘、良い点、GO/NO-GO"],
     spec: "変化なし",
     human: ["議論して、設計を直すかどうかを決める"],
@@ -551,7 +551,7 @@ const CMDS = [
   { id: "kiro-spec-tasks", cmd: "/kiro-spec-tasks", syntax: "/kiro-spec-tasks <機能> [-y] [--sequential]",
     io: { steer: "r", spec: "rw", req: "r", des: "r", tasks: "rw" },
     what: "要件と設計を、1〜3 時間単位の実装タスクに分ける。並列にできるものには (P) を付ける。",
-    inputs: ["承認済みの requirements.md と design.md", "既存の tasks.md（あれば統合）", "ステアリング", "rules/tasks-*.md"],
+    inputs: ["承認済みの requirements.md と design.md", "既存の tasks.md（あれば統合）", "steering", "rules/tasks-*.md"],
     outputs: ["tasks.md（チェックボックス、_Requirements: _Boundary: _Depends:）"],
     spec: "phase: tasks-generated、tasks.generated: true → 承認すると tasks.approved: true",
     human: ["最後の「承認しますか？」に答える"],
@@ -563,7 +563,7 @@ const CMDS = [
   { id: "kiro-impl", cmd: "/kiro-impl", syntax: "/kiro-impl <機能> [1.1,1.2] [--review required|inline|off]",
     io: { steer: "r", spec: "r", req: "r", des: "r", tasks: "rw", code: "rw" },
     what: "承認済みのタスクを TDD で実装する。タスク 1 つごとに実装・レビュー・コミットを行う。",
-    inputs: ["承認済みの tasks.md", "requirements.md と design.md の該当箇所", "ステアリング", "package.json などから見つけたテスト・ビルドコマンド"],
+    inputs: ["承認済みの tasks.md", "requirements.md と design.md の該当箇所", "steering", "package.json などから見つけたテスト・ビルドコマンド"],
     outputs: ["実装コードとテスト", "tasks.md の [x] と Implementation Notes", "タスクごとのコミット feat(<機能>): …"],
     spec: "読むだけ（tasks.approved: true が必要）",
     human: ["Blocked になったタスクや STOP_FOR_HUMAN に対応する"],
@@ -660,7 +660,7 @@ document.getElementById("detail").addEventListener("click", e => {
 });
 
 const STEPS = [
-  { label: "0 ステアリング", cmd: "/kiro-steering", file: ".kiro/steering/tech.md",
+  { label: "0 steering", cmd: "/kiro-steering", file: ".kiro/steering/tech.md",
     body: "## Core Technologies\n- Next.js 15 (App Router) / TypeScript strict\n- メール送信は既存の MailService 経由",
     note: "最初の 1 回だけ。既存コードから product.md・tech.md・structure.md ができます。" },
   { label: "1 discovery", cmd: "/kiro-discovery パスワードを忘れたユーザーが自分で再設定できるようにしたい", file: ".kiro/specs/password-reset/brief.md",

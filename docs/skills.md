@@ -16,7 +16,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 
 | 概念 | 置き場所 | 役割 |
 |---|---|---|
-| **ステアリング（Steering）** | `.kiro/steering/*.md` | プロジェクト全体の「記憶」。目的・技術スタック・構成ルールなど、すべての仕様が参照する前提知識 |
+| **steering** | `.kiro/steering/*.md` | プロジェクト全体の「記憶」。目的・技術スタック・構成ルールなど、すべての仕様が参照する前提知識 |
 | **スペック（Spec）** | `.kiro/specs/<feature>/` | 機能 1 つ分の仕様一式。`spec.json`（状態）、`brief.md`、`requirements.md`、`design.md`、`research.md`、`tasks.md` |
 | **ロードマップ** | `.kiro/steering/roadmap.md` | 複数スペックに分割する場合の全体計画と依存順序 |
 
@@ -29,8 +29,8 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 | 分類 | スキル | 一言で | 引数 |
 |---|---|---|---|
 | 入口 | [kiro-discovery](#kiro-discovery) | 依頼を分析して進め方（パス）を決める | `<idea-or-request>` |
-| ステアリング | [kiro-steering](#kiro-steering) | product/tech/structure を生成・同期 | なし |
-| | [kiro-steering-custom](#kiro-steering-custom) | 領域別（API・テストなど）のステアリングを作る | なし |
+| steering | [kiro-steering](#kiro-steering) | product/tech/structure を生成・同期 | なし |
+| | [kiro-steering-custom](#kiro-steering-custom) | 領域別（API・テストなど）の steering を作る | なし |
 | 仕様作成 | [kiro-spec-init](#kiro-spec-init) | スペックのディレクトリと `spec.json` を作る | `<project-description>` |
 | | [kiro-spec-requirements](#kiro-spec-requirements) | EARS 形式の要件を生成 | `<feature>` |
 | | [kiro-spec-design](#kiro-spec-design) | 技術設計を生成 | `<feature> [-y]` |
@@ -67,7 +67,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 
 ---
 
-## 2. 入口とステアリング
+## 2. 入口と steering
 
 <a id="kiro-discovery"></a>
 ### kiro-discovery
@@ -82,7 +82,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 
 **処理の流れ**
 
-1. **軽量スキャン**: `spec.json` の一覧、ステアリングの有無、`roadmap.md`、ルート直下のファイル構成だけを見る（中身はまだ読まない）
+1. **軽量スキャン**: `spec.json` の一覧、steering の有無、`roadmap.md`、ルート直下のファイル構成だけを見る（中身はまだ読まない）
 2. **パスの判定**
 
    | パス | 条件 | 次のアクション |
@@ -110,7 +110,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 | 項目 | 内容 |
 |---|---|
 | 目的 | `.kiro/steering/` をプロジェクトの永続的な記憶として作成・維持する |
-| 使う場面 | 最初のセットアップ時（特に既存プロジェクト）、コードが変わってステアリングが古くなったとき |
+| 使う場面 | 最初のセットアップ時（特に既存プロジェクト）、コードが変わって steering が古くなったとき |
 | 引数 | なし |
 | 使えるツール | Read, Write, Edit, Glob, Grep, Bash |
 | 補助ファイル | `rules/steering-principles.md` |
@@ -119,11 +119,11 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 **2 つのモード**
 
 - **Bootstrap**（コアファイルがないとき）: テンプレートを読み込み、製品（README など）・技術（設定ファイルや依存関係）・構造（ディレクトリや命名）の 3 方向を並行して調べ、**パターン** を抜き出して 3 ファイルを作る
-- **Sync**（コアファイルがそろっているとき）: 既存のステアリングとコードを比べてずれを検出する。ステアリングにあってコードにないものは警告、コードに新しく出てきたパターンは更新候補として扱う。更新は **追記が基本** で、ユーザーが書いた部分は残す
+- **Sync**（コアファイルがそろっているとき）: 既存の steering とコードを比べてずれを検出する。steering にあってコードにないものは警告、コードに新しく出てきたパターンは更新候補として扱う。更新は **追記が基本** で、ユーザーが書いた部分は残す
 
 **steering-principles.md の要点**
 
-- 黄金律: 「新しいコードが既存のパターンに従っているなら、ステアリングを更新する必要はないはず」
+- 黄金律: 「新しいコードが既存のパターンに従っているなら、steering を更新する必要はないはず」
 - 書くもの: 構成のパターン、命名規則、import の方針、アーキテクチャ上の判断、技術標準
 - 書かないもの: ファイルの完全な一覧、全コンポーネントの説明、全依存関係、`.claude/` などエージェント専用のディレクトリ、`.kiro/settings/` の詳細
 - API キーやパスワードなどの秘密情報は絶対に書かない
@@ -136,7 +136,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 
 | 項目 | 内容 |
 |---|---|
-| 目的 | product/tech/structure 以外の、特定領域についてのステアリングを作る |
+| 目的 | product/tech/structure 以外の、特定領域についての steering を作る |
 | 使う場面 | API 規約、テスト方針、セキュリティなどを明文化したいとき |
 | 引数 | なし（実行後に領域を質問される） |
 | 使えるツール | Read, Write, Edit, Glob, Grep, Bash |
@@ -177,7 +177,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 
 | 項目 | 内容 |
 |---|---|
-| 目的 | プロジェクトの説明とステアリングをもとに、EARS 形式の要件を作る |
+| 目的 | プロジェクトの説明と steering をもとに、EARS 形式の要件を作る |
 | 引数 | `<feature>` |
 | 使えるツール | Read, Write, Edit, Glob, Grep, Agent, WebSearch, WebFetch, AskUserQuestion |
 | 補助ファイル | `rules/ears-format.md`、`rules/requirements-review-gate.md` |
@@ -551,7 +551,7 @@ flowchart LR
 
 **`spec.json` の `phase` の移り変わり**: `initialized` → `requirements-generated` → `design-generated` → `tasks-generated`
 
-### 9.2 `steering/` — コアステアリング用（3 ファイル）
+### 9.2 `steering/` — コア steering 用（3 ファイル）
 
 | ファイル | 主な見出し |
 |---|---|
@@ -559,7 +559,7 @@ flowchart LR
 | `tech.md` | Architecture / Core Technologies / Key Libraries / Development Standards / Development Environment / Key Technical Decisions |
 | `structure.md` | Organization Philosophy / Directory Patterns / Naming Conventions / Import Organization / Code Organization Principles |
 
-### 9.3 `steering-custom/` — カスタムステアリング用（7 ファイル）
+### 9.3 `steering-custom/` — カスタム steering 用（7 ファイル）
 
 `api-standards.md`、`authentication.md`、`database.md`、`deployment.md`、`error-handling.md`、`security.md`、`testing.md`（各 46〜69 行）。`/kiro-steering-custom` を実行したときに、領域に合うものが雛形として使われます。
 
@@ -571,7 +571,7 @@ Claude Code が毎回のセッション開始時に読み込むファイルで�
 
 | セクション | 内容 |
 |---|---|
-| Project Context | ステアリングとスペックの置き場所、それぞれの役割の違い |
+| Project Context | steering とスペックの置き場所、それぞれの役割の違い |
 | Development Guidelines | **「英語で考え、日本語で応答する」**。プロジェクトに書き出す Markdown は `spec.json.language` の言語で書く |
 | Minimal Workflow | Phase 0（steering）→ Discovery → Phase 1（仕様: quick / 個別ステップ / batch）→ Phase 2（impl）→ 進捗確認 |
 | Skills Structure | スキルの配置場所、内部プロトコル 3 種の役割、スキルの選び方 |

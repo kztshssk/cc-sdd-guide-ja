@@ -131,7 +131,7 @@ Skills モードが推奨です。従来の「コマンド」「サブエージ�
 | オプション | 説明 | デフォルト |
 |---|---|---|
 | `--lang <code>` | 生成される文書・応答の言語。`ja, en, zh-TW, zh, es, pt, de, fr, ru, it, ko, ar, el, vi` | （`--help` に記載なし） |
-| `--kiro-dir <path>` | 仕様・ステアリングのルートディレクトリ（例: `--kiro-dir docs`） | `.kiro` |
+| `--kiro-dir <path>` | 仕様・steering のルートディレクトリ（例: `--kiro-dir docs`） | `.kiro` |
 | `--overwrite <prompt\|skip\|force>` | 既存ファイルとぶつかったときの扱い。`prompt`=1 件ずつ確認、`skip`=上書きしない、`force`=常に上書き | `prompt`（非 TTY では `skip`） |
 | `--yes`, `-y` | プロンプトを省略する（`prompt` を `force` 扱いにする） | — |
 | `--backup[=<dir>]` | 上書き前にバックアップを作る。保存先ディレクトリも指定可 | 無効 |

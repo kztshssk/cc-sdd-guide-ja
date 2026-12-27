@@ -14,9 +14,9 @@ cc-sdd（v3.1.0、Claude Code Skills 版）で開発を進めるときに、**�
 
 AI にいきなり「作って」と頼むと、前提の食い違いや作業範囲の膨らみがコードの中に埋もれてしまいます。cc-sdd では、**要件 → 設計 → タスク** を先にファイルとして書き出し、人間が確認してから実装に進みます。前提がファイルに残るので、セッションをまたいでも、担当者が変わっても同じ前提で作業を続けられます。
 
-### ステアリングとスペックの違い
+### steering とスペックの違い
 
-| | ステアリング（Steering） | スペック（Spec） |
+| | steering | スペック（Spec） |
 |---|---|---|
 | 置き場所 | `.kiro/steering/` | `.kiro/specs/<機能名>/` |
 | 単位 | プロジェクトに 1 セット | 機能ごとに 1 セット |
@@ -50,7 +50,7 @@ AI にいきなり「作って」と頼むと、前提の食い違いや作業�
 flowchart TB
     subgraph Project["プロジェクト（リポジトリ）"]
         direction TB
-        subgraph Steering[".kiro/steering/ … ステアリング（全 spec 共通の前提知識）"]
+        subgraph Steering[".kiro/steering/ … steering（全 spec 共通の前提知識）"]
             direction LR
             Core["product.md・tech.md・structure.md"]
             Custom["カスタム<br/>api-standards.md など"]
@@ -72,7 +72,7 @@ flowchart TB
     style Roadmap stroke-dasharray: 5 5
 ```
 
-- ステアリングはプロジェクトに 1 セット、spec は機能の数だけあります。
+- steering はプロジェクトに 1 セット、spec は機能の数だけあります。
 - `roadmap.md`（点線）は、discovery で「複数の spec に分ける」と判定されたときだけ作られます。
 
 ### 1.2 具体例でたどるつながり
@@ -97,7 +97,7 @@ flowchart LR
 
 | 用語 | 意味 | 置き場所 |
 |---|---|---|
-| ステアリング | すべての spec が前提にする知識（目的、技術、構成ルール、領域別の規約） | `.kiro/steering/*.md` |
+| steering | すべての spec が前提にする知識（目的、技術、構成ルール、領域別の規約） | `.kiro/steering/*.md` |
 | roadmap | 複数の spec に分けるときの全体計画。spec を依存順に並べ、終わったものに `[x]` を付ける | `.kiro/steering/roadmap.md` |
 | feature / spec | 1 つの機能と、それについての文書一式。機能名＝ディレクトリ名 | `.kiro/specs/<機能名>/` |
 | spec.json | spec の状態（`phase`）と承認（`approvals`）。要件と設計は、ここを書き換えて承認する | `.kiro/specs/<機能名>/spec.json` |
@@ -160,7 +160,7 @@ flowchart TD
 | 計画の見直し | impl → tasks | debug が `STOP_FOR_HUMAN` と判断した（タスクの順序や分け方に問題がある） |
 | 最終検証 | validate-impl → impl | NO-GO（修正は最大 3 回まで） |
 | 次の機能 | 完成 → discovery | `roadmap.md` に次のスペックが残っているとき（もう一度 discovery を実行して続きから進める） |
-| ステアリング同期 | 完成 → steering | コードに新しいパターンが増えたとき（`/kiro-steering` は既存ファイルがあると自動で Sync モードになる） |
+| steering 同期 | 完成 → steering | コードに新しいパターンが増えたとき（`/kiro-steering` は既存ファイルがあると自動で Sync モードになる） |
 
 `/kiro-spec-status <機能名>` は、どのタイミングでも実行して進捗を確認できます（ファイルは何も変更しません）。
 
@@ -215,16 +215,16 @@ flowchart LR
 
 | # | コマンド | 主な入力 | できあがるもの | spec.json の変化 | 🧑 人間がやること |
 |---|---|---|---|---|---|
-| 0 | `/kiro-steering` | ソースコード、README、設定ファイル | `steering/product.md`、`tech.md`、`structure.md` | — | 生成されたステアリングを読んで確認する |
+| 0 | `/kiro-steering` | ソースコード、README、設定ファイル | `steering/product.md`、`tech.md`、`structure.md` | — | 生成された steering を読んで確認する |
 | 0' | `/kiro-steering-custom` | 領域名（実行後に質問される）、ソースコード | `steering/<名前>.md` | — | 領域を答える |
-| 1 | `/kiro-discovery <アイデア>` | アイデア文、既存スペック一覧、ステアリング | `specs/<機能>/brief.md`、（複数スペックなら）`steering/roadmap.md` | — | 質問に 1 問ずつ答え、進め方と方式を選ぶ |
+| 1 | `/kiro-discovery <アイデア>` | アイデア文、既存スペック一覧、steering | `specs/<機能>/brief.md`、（複数スペックなら）`steering/roadmap.md` | — | 質問に 1 問ずつ答え、進め方と方式を選ぶ |
 | 2 | `/kiro-spec-init <説明>` | 説明文または `brief.md` | `spec.json`、`requirements.md`（説明欄だけが入った雛形） | `phase: initialized` | 説明が足りなければ質問に答える |
-| 3 | `/kiro-spec-requirements <機能>` | `requirements.md` の説明欄、`brief.md`、ステアリング | `requirements.md`（EARS 形式の要件） | `requirements-generated` | **要件を読んで承認する** |
+| 3 | `/kiro-spec-requirements <機能>` | `requirements.md` の説明欄、`brief.md`、steering | `requirements.md`（EARS 形式の要件） | `requirements-generated` | **要件を読んで承認する** |
 | 3' | `/kiro-validate-gap <機能>` *任意* | `requirements.md`、既存コード | `research.md` に追記（ギャップ分析、実装案 A/B/C） | — | 読んで設計の参考にする |
-| 4 | `/kiro-spec-design <機能> [-y]` | 承認済みの `requirements.md`、`research.md`、ステアリング | `design.md`、`research.md` | `design-generated`（要件の承認も `true` になる） | **設計を読んで承認する** |
+| 4 | `/kiro-spec-design <機能> [-y]` | 承認済みの `requirements.md`、`research.md`、steering | `design.md`、`research.md` | `design-generated`（要件の承認も `true` になる） | **設計を読んで承認する** |
 | 4' | `/kiro-validate-design <機能>` *任意* | `requirements.md`、`design.md` | （チャットに表示）指摘 3 件以内と GO/NO-GO | — | 議論して直すかどうかを決める |
 | 5 | `/kiro-spec-tasks <機能> [-y] [--sequential]` | 承認済みの `requirements.md` と `design.md` | `tasks.md` | `tasks-generated` → 承認すると `tasks.approved: true` | **最後の質問に答えてタスクを承認する** |
-| 6 | `/kiro-impl <機能> [番号] [--review ...]` | 承認済みの `tasks.md`、要件、設計、ステアリング | 実装コードとテスト、`tasks.md` の `[x]`、タスクごとのコミット | — | Blocked になったタスクや STOP_FOR_HUMAN に対応する |
+| 6 | `/kiro-impl <機能> [番号] [--review ...]` | 承認済みの `tasks.md`、要件、設計、steering | 実装コードとテスト、`tasks.md` の `[x]`、タスクごとのコミット | — | Blocked になったタスクや STOP_FOR_HUMAN に対応する |
 | 7 | `/kiro-validate-impl <機能>` | スペック一式、コード、テスト結果 | （チャットに表示）Validation Report: GO / NO-GO / MANUAL_VERIFY_REQUIRED | — | 判定に応じて次の行動を決める |
 | * | `/kiro-spec-status <機能>` | スペック一式 | （チャットに表示）進捗レポート | — | — |
 
@@ -274,7 +274,7 @@ flowchart TD
 
 既存の Web アプリに、パスワード再設定機能を追加する流れを順に追います。ファイルの中身は、各テンプレートの形式に沿った **例** です。
 
-### Step 0 — ステアリングを用意する（最初の 1 回だけ）
+### Step 0 — steering を用意する（最初の 1 回だけ）
 
 ```text
 /kiro-steering
@@ -397,7 +397,7 @@ flowchart TD
   - Requirements mapped: 2/2 sections covered
 ```
 
-GO なら完成です。新しく増えたパターンを記録するため、必要に応じて `/kiro-steering` を実行してステアリングを同期します。
+GO なら完成です。新しく増えたパターンを記録するため、必要に応じて `/kiro-steering` を実行して steering を同期します。
 
 ---
 
