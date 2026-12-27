@@ -1,0 +1,714 @@
+<title>cc-sdd 作業ループ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: one reading column; the command × file matrix is the centrepiece, with a detail panel that follows the selected row. */
+:root {
+  --bg: #f2f4f6;
+  --surface: #ffffff;
+  --sunken: #e8ecf0;
+  --line: #d3dae1;
+  --ink: #16202a;
+  --muted: #586674;
+  --accent: #0b6e69;
+  --accent-soft: #dcefed;
+  --gate: #9a5c00;
+  --gate-soft: #fbecd3;
+  --loop: #6f4683;
+  --loop-soft: #efe3f4;
+  --read: #2f5f8f;
+  --read-soft: #e0eaf4;
+  --font-body: "IBM Plex Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1419; --surface: #171e25; --sunken: #1f2830; --line: #2e3a45;
+    --ink: #e4e9ee; --muted: #93a1ae; --accent: #52c2b8; --accent-soft: #163634;
+    --gate: #f0a43a; --gate-soft: #3a2a12; --loop: #c49bd6; --loop-soft: #2e2236;
+    --read: #8db8e3; --read-soft: #1a2a3a; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1419; --surface: #171e25; --sunken: #1f2830; --line: #2e3a45;
+  --ink: #e4e9ee; --muted: #93a1ae; --accent: #52c2b8; --accent-soft: #163634;
+  --gate: #f0a43a; --gate-soft: #3a2a12; --loop: #c49bd6; --loop-soft: #2e2236;
+  --read: #8db8e3; --read-soft: #1a2a3a; color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 15px; line-height: 1.75;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 64px;
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.35; margin: 0; }
+h1 { font-size: clamp(26px, 4vw, 36px); font-weight: 700; letter-spacing: 0.01em; }
+h2 { font-size: 22px; font-weight: 700; }
+h3 { font-size: 16px; font-weight: 700; }
+p { margin: 0; }
+code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* header + nav */
+header.top { padding-block: 40px 20px; display: grid; gap: 12px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
+.lede { color: var(--muted); max-width: 46em; }
+nav.toc {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--bg); border-bottom: 1px solid var(--line);
+  display: flex; gap: 4px; overflow-x: auto; padding-block: 8px; margin-bottom: 8px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+nav.toc a {
+  flex: none; text-decoration: none; color: var(--muted); font-size: 13px;
+  padding: 4px 10px; border-radius: 6px; white-space: nowrap;
+}
+nav.toc a:hover { background: var(--sunken); color: var(--ink); }
+
+section { padding-block: 36px 8px; display: grid; gap: 16px; scroll-margin-top: 56px; }
+.sec-head { display: grid; gap: 4px; }
+.sec-head p { color: var(--muted); max-width: 52em; }
+
+/* intro */
+.intro { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.intro > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.callout { border-left: 4px solid var(--gate); background: var(--gate-soft); border-radius: 0 10px 10px 0; padding: 14px 18px; display: grid; gap: 6px; }
+.callout ol { margin: 0; padding-left: 1.4em; }
+
+/* tables */
+.tscroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+table { border-collapse: collapse; width: 100%; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+th { font-weight: 500; color: var(--muted); font-size: 12px; background: var(--sunken); }
+tr:last-child td { border-bottom: none; }
+
+/* legend */
+.legend { display: flex; flex-wrap: wrap; gap: 8px 16px; font-size: 13px; color: var(--muted); align-items: center; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+/* matrix */
+.matrix th.file { font-family: var(--font-mono); font-size: 11.5px; text-align: center; white-space: nowrap; }
+.matrix th.file small { display: block; color: var(--muted); font-family: var(--font-body); font-size: 10.5px; }
+.matrix td { text-align: center; padding: 6px 4px; vertical-align: middle; }
+.matrix td.cmd { text-align: left; padding-left: 12px; white-space: nowrap; }
+.matrix tbody tr { cursor: pointer; }
+.matrix tbody tr:hover td { background: var(--sunken); }
+.matrix tbody tr[aria-selected="true"] td { background: var(--accent-soft); }
+.matrix tbody tr[aria-selected="true"] td.cmd { box-shadow: inset 4px 0 0 var(--accent); }
+.matrix tr.group td { background: var(--bg); color: var(--muted); font-size: 11.5px; text-align: left; padding: 4px 12px; cursor: default; letter-spacing: 0.04em; }
+.cmdname { font-family: var(--font-mono); font-size: 13px; font-weight: 500; }
+.opt-tag { font-size: 10.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-left: 6px; font-family: var(--font-body); }
+.cell { display: inline-block; min-width: 30px; font-size: 11.5px; font-weight: 500; border-radius: 4px; padding: 1px 5px; }
+.cell.r { color: var(--read); background: var(--read-soft); }
+.cell.w { color: var(--accent); background: var(--accent-soft); border: 1px solid var(--accent); }
+.cell.rw { color: var(--accent); background: var(--accent-soft); border: 1px dashed var(--accent); }
+
+/* detail */
+.detail { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 16px; }
+.detail-head { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; justify-content: space-between; }
+.syntax { font-family: var(--font-mono); font-size: 15px; background: var(--sunken); padding: 6px 12px; border-radius: 6px; overflow-x: auto; max-width: 100%; }
+.flow { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); gap: 12px; align-items: stretch; }
+.flow .arrow { align-self: center; font-family: var(--font-mono); color: var(--muted); font-size: 20px; }
+.box { border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: grid; gap: 8px; align-content: start; min-width: 0; }
+.box h4 { margin: 0; font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0.06em; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-family: var(--font-mono); font-size: 12px; padding: 2px 8px; border-radius: 5px; background: var(--read-soft); color: var(--read); overflow-wrap: anywhere; }
+.box.out .chip { background: var(--accent-soft); color: var(--accent); }
+.chip.note { font-family: var(--font-body); background: var(--sunken); color: var(--muted); }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.fact { display: grid; gap: 4px; align-content: start; min-width: 0; }
+.fact h4 { margin: 0; font-size: 12px; font-weight: 500; color: var(--muted); letter-spacing: 0.06em; }
+.fact ul { margin: 0; padding-left: 1.2em; }
+.fact.gate { background: var(--gate-soft); border-radius: 8px; padding: 10px 12px; }
+.fact.gate h4 { color: var(--gate); }
+.fact.loop { background: var(--loop-soft); border-radius: 8px; padding: 10px 12px; }
+.fact.loop h4 { color: var(--loop); }
+.nextbtn { font: inherit; font-family: var(--font-mono); font-size: 12.5px; color: var(--accent); background: none; border: 1px solid var(--accent); border-radius: 5px; padding: 1px 8px; cursor: pointer; margin: 2px 4px 2px 0; }
+.nextbtn:hover { background: var(--accent-soft); }
+
+/* mermaid */
+.diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+pre.mermaid { margin: 0; background: transparent; text-align: center; }
+
+/* shortcuts span bars */
+.spans { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+.spans-grid { display: grid; grid-template-columns: 130px repeat(8, minmax(84px, 1fr)); gap: 6px; min-width: 820px; align-items: center; }
+.spans-grid .stage { font-family: var(--font-mono); font-size: 12px; text-align: center; padding: 6px 4px; border-radius: 6px; background: var(--sunken); }
+.spans-grid .stage.optional { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
+.spans-grid .rowlabel { font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; }
+.bar { border-radius: 6px; padding: 6px 10px; font-size: 12.5px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+.bar.skip { background: transparent; border: 1px dashed var(--line); color: var(--muted); text-align: center; }
+.bar.manual { background: var(--gate-soft); color: var(--gate); border-color: var(--gate); }
+
+/* example stepper */
+.steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.steps button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
+.steps button[aria-selected="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.example { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; display: grid; gap: 12px; }
+.example pre { margin: 0; font-family: var(--font-mono); font-size: 12.5px; line-height: 1.6; background: var(--sunken); border-radius: 8px; padding: 12px 14px; overflow-x: auto; white-space: pre; }
+.example .file { font-family: var(--font-mono); font-size: 12px; color: var(--muted); }
+.example .human { background: var(--gate-soft); border-radius: 8px; padding: 10px 14px; }
+
+footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 640px) {
+  .flow { grid-template-columns: minmax(0, 1fr); }
+  .flow .arrow { transform: rotate(90deg); justify-self: center; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+html { scroll-behavior: smooth; }
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="eyebrow">cc-sdd v3.1.0 · Claude Code Skills · ja</div>
+    <h1>cc-sdd 作業ループ</h1>
+    <p class="lede">どのコマンドを打てば、何を入力にして、何ができあがるのか。仕様駆動開発の流れを、チームで共有するための図にまとめました。表のコマンドをクリックすると、入出力の詳細が開きます。</p>
+  </header>
+
+  <nav class="toc" aria-label="目次">
+    <a href="#intro">はじめに</a>
+    <a href="#loop">全体ループ</a>
+    <a href="#io">入出力マトリクス</a>
+    <a href="#shortcut">近道コマンド</a>
+    <a href="#impl">impl の内部</a>
+    <a href="#example">具体例</a>
+    <a href="#state">spec.json の状態</a>
+  </nav>
+
+  <!-- 0. intro -->
+  <section id="intro">
+    <div class="sec-head">
+      <h2>はじめに：3 つだけ覚えておくこと</h2>
+    </div>
+    <div class="intro">
+      <div>
+        <h3>なぜ仕様駆動開発か</h3>
+        <p>AI にいきなり「作って」と頼むと、前提の食い違いや作業範囲の膨らみがコードの中に埋もれます。cc-sdd では要件・設計・タスクを先にファイルとして書き出し、人間が確認してから実装します。前提がファイルに残るので、セッションや担当者が変わっても同じ前提で続けられます。</p>
+      </div>
+      <div>
+        <h3>ステアリングとスペック</h3>
+        <p><strong>ステアリング</strong>（<code>.kiro/steering/</code>）はプロジェクトに 1 セット。目的・技術スタック・構成ルールなど、ずっと有効な前提知識です。</p>
+        <p><strong>スペック</strong>（<code>.kiro/specs/&lt;機能名&gt;/</code>）は機能ごとに 1 セット。その機能の要件・設計・タスクです。</p>
+      </div>
+      <div>
+        <h3>各フェーズで人間が承認する</h3>
+        <p>要件 → 設計 → タスクの 3 段階で、それぞれ人が確認・承認してから次へ進みます。<code>-y</code> は承認を省く近道で、急ぐときだけ使います。</p>
+      </div>
+    </div>
+    <div class="callout">
+      <strong>承認のしかた</strong>
+      <p>要件と設計には「承認する」ための専用コマンドがありません。次のどちらかで承認します。</p>
+      <ol>
+        <li><code>spec.json</code> の <code>approvals.&lt;フェーズ&gt;.approved</code> を <code>true</code> に書き換えてから、次のコマンドを実行する</li>
+        <li>内容を確認したうえで、次のコマンドを <code>-y</code> 付きで実行する（例: <code>/kiro-spec-design &lt;機能名&gt; -y</code>）</li>
+      </ol>
+      <p>タスクだけは、<code>/kiro-spec-tasks</code> の最後に「承認しますか？」と聞かれ、その場で承認できます。</p>
+    </div>
+  </section>
+
+  <!-- 1. loop -->
+  <section id="loop">
+    <div class="sec-head">
+      <h2>全体ループ</h2>
+      <p>実線が通常の流れ、点線が戻り道です。🧑 は人間が判断するポイントです。<code>/kiro-spec-status</code> はいつでも実行でき、ファイルは何も変更しません。</p>
+    </div>
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TD
+    Idea([アイデア・依頼]) --> Disc["/kiro-discovery"]
+    Steer["/kiro-steering<br/>/kiro-steering-custom"] -. 前提知識として参照 .-> Disc
+    Disc -->|🧑 進め方を確認| Route{パス判定}
+    Route -->|A: 既存スペックを拡張| Req
+    Route -->|B: スペック不要| Direct([直接実装])
+    Route -->|C: スペック 1 つ| Init["/kiro-spec-init"]
+    Route -->|D/E: 複数スペック| Batch["/kiro-spec-batch"]
+    Init --> Req["/kiro-spec-requirements"]
+    Req --> G1{{"🧑 要件を承認"}}
+    G1 -. 任意: 既存コードあり .-> Gap["/kiro-validate-gap"]
+    G1 --> Des["/kiro-spec-design"]
+    Gap --> Des
+    Des --> G2{{"🧑 設計を承認"}}
+    G2 -. 任意 .-> VD["/kiro-validate-design"]
+    VD -. NO-GO .-> Des
+    G2 --> Tasks["/kiro-spec-tasks"]
+    VD -->|GO| Tasks
+    Tasks --> G3{{"🧑 タスクを承認"}}
+    G3 --> Impl["/kiro-impl"]
+    Impl --> VI["/kiro-validate-impl"]
+    VI -->|GO| Done([機能完成])
+    VI -. NO-GO .-> Impl
+    Des -. 要件に欠落 .-> Req
+    Tasks -. 要件・設計に欠落 .-> Des
+    Impl -. STOP_FOR_HUMAN .-> Tasks
+    Done -. 次の機能 .-> Disc
+    Done -. コードが変わったら Sync .-> Steer
+</pre>
+    </div>
+    <div class="tscroll">
+      <table>
+        <thead><tr><th>ループ</th><th>どこから → どこへ</th><th>きっかけ</th></tr></thead>
+        <tbody>
+          <tr><td>欠落差し戻し</td><td><code>design → requirements</code><br><code>tasks → design</code></td><td>レビューゲートで、前のフェーズにあるべき情報が欠けていると分かったとき。その状態のまま書き進めずに止まる</td></tr>
+          <tr><td>設計レビュー</td><td><code>validate-design → design</code></td><td>GO/NO-GO 判定が NO-GO</td></tr>
+          <tr><td>タスク内ループ</td><td>impl の内部</td><td>レビューで差し戻されたら実装し直す（2 回まで）→ それでもだめなら debug（2 ラウンドまで）</td></tr>
+          <tr><td>計画の見直し</td><td><code>impl → tasks</code></td><td>debug が <code>STOP_FOR_HUMAN</code> と判断した（タスクの順序や分け方に問題がある）</td></tr>
+          <tr><td>最終検証</td><td><code>validate-impl → impl</code></td><td>NO-GO（修正は 3 回まで）</td></tr>
+          <tr><td>次の機能</td><td><code>完成 → discovery</code></td><td><code>roadmap.md</code> に次のスペックが残っている</td></tr>
+          <tr><td>ステアリング同期</td><td><code>完成 → steering</code></td><td>コードに新しいパターンが増えた（既存ファイルがあると自動で Sync モードになる）</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 2. matrix -->
+  <section id="io">
+    <div class="sec-head">
+      <h2>入出力マトリクス</h2>
+      <p>行がコマンド、列がファイルです。行をクリックすると、下にそのコマンドの詳細が開きます。テンプレート（<code>.kiro/settings/templates/</code>）とスキル付属の <code>rules/</code> はどのコマンドも読むので、列からは省いています。</p>
+    </div>
+    <div class="legend">
+      <span><span class="cell r">読</span> 入力として読む</span>
+      <span><span class="cell w">書</span> 新しく作る</span>
+      <span><span class="cell rw">読書</span> 読んで更新する</span>
+      <span><span class="opt-tag">任意</span> 省略してよいコマンド</span>
+    </div>
+    <div class="tscroll">
+      <table class="matrix" id="matrix" role="grid" aria-label="コマンドとファイルの読み書き">
+        <thead id="matrix-head"></thead>
+        <tbody id="matrix-body"></tbody>
+      </table>
+    </div>
+    <div class="detail" id="detail" aria-live="polite"></div>
+  </section>
+
+  <!-- 3. shortcuts -->
+  <section id="shortcut">
+    <div class="sec-head">
+      <h2>近道コマンド</h2>
+      <p>quick と batch は、メインループのどの区間をまとめて実行するのかを示しています。点線の枠は省略されるステップです。</p>
+    </div>
+    <div class="spans">
+      <div class="spans-grid">
+        <div></div>
+        <div class="stage">discovery</div>
+        <div class="stage">init</div>
+        <div class="stage">requirements</div>
+        <div class="stage optional">validate-gap</div>
+        <div class="stage">design</div>
+        <div class="stage optional">validate-design</div>
+        <div class="stage">tasks</div>
+        <div class="stage">impl</div>
+
+        <div class="rowlabel">個別に実行</div>
+        <div class="bar manual" style="grid-column: 2 / span 8;">1 つずつ実行し、各フェーズで 🧑 承認する（チームで確認しながら進めるときの標準）</div>
+
+        <div class="rowlabel">spec-quick</div>
+        <div></div>
+        <div class="bar" style="grid-column: 3 / span 2;">init → requirements</div>
+        <div class="bar skip">省略</div>
+        <div class="bar">design -y</div>
+        <div class="bar skip">省略</div>
+        <div class="bar">tasks -y</div>
+        <div></div>
+
+        <div class="rowlabel">spec-batch</div>
+        <div class="bar skip">事前に必要</div>
+        <div class="bar" style="grid-column: 3 / span 2;">全スペックを並列</div>
+        <div class="bar skip">省略</div>
+        <div class="bar">design -y</div>
+        <div class="bar skip">省略</div>
+        <div class="bar">tasks -y</div>
+        <div></div>
+      </div>
+    </div>
+    <div class="tscroll">
+      <table>
+        <thead><tr><th></th><th><code>/kiro-spec-quick &lt;説明&gt; [--auto]</code></th><th><code>/kiro-spec-batch</code></th></tr></thead>
+        <tbody>
+          <tr><td>対象</td><td>スペック 1 つ</td><td><code>roadmap.md</code> に載っている、まだ作っていない全スペック</td></tr>
+          <tr><td>前提</td><td>なし（<code>brief.md</code> があれば使う）</td><td>discovery で作った <code>roadmap.md</code> と、各スペックの <code>brief.md</code></td></tr>
+          <tr><td>人間の承認</td><td>対話モードではフェーズごとに確認される。<code>--auto</code> では確認なし</td><td>確認なし</td></tr>
+          <tr><td>最後に行うチェック</td><td>要件・設計・タスクの筋が通っているかの健全性レビュー</td><td>スペック同士の整合性レビュー（データモデル、インターフェース、境界の重なり）</td></tr>
+          <tr><td>失敗したとき</td><td>そこで止まり、手動で続けるためのコマンドを案内する</td><td>失敗したスペックだけ飛ばし、残りは続ける</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 4. impl -->
+  <section id="impl">
+    <div class="sec-head">
+      <h2><code>/kiro-impl</code> の内部ループ</h2>
+      <p>自律モード（タスク番号を指定しないとき）では、タスク 1 つごとに担当を新しく立て直してこのサイクルを回します。<code>(P)</code> が付いたタスクも、git の衝突を避けるため 1 つずつ順に処理します。</p>
+    </div>
+    <div class="diagram">
+<pre class="mermaid">
+flowchart TD
+    Pick["tasks.md から次の未完了タスクを選ぶ"] --> Imp["実装担当<br/>TDD: RED → GREEN → REFACTOR"]
+    Imp -->|READY_FOR_REVIEW| Rev["レビュー担当<br/>kiro-review"]
+    Imp -->|BLOCKED / NEEDS_CONTEXT| Dbg["デバッグ担当<br/>kiro-debug"]
+    Rev -->|APPROVED| Ver["kiro-verify-completion<br/>今のコードで改めて確認"]
+    Rev -. REJECTED 1〜2 回目 .-> Imp
+    Rev -->|REJECTED 3 回目| Dbg
+    Dbg -. RETRY_TASK .-> Imp
+    Dbg -->|BLOCK_TASK| Blk["tasks.md に _Blocked:_ を記録して次へ"]
+    Dbg -->|STOP_FOR_HUMAN| Hum{{"🧑 人間が確認・機能全体を停止"}}
+    Ver --> Commit["チェックを付け、そのタスクで変えたファイルだけをコミット"]
+    Commit --> Notes["学びを Implementation Notes に追記"]
+    Notes --> Pick
+    Blk --> Pick
+    Pick -->|残りなし| VI["/kiro-validate-impl"]
+</pre>
+    </div>
+    <div class="tscroll">
+      <table>
+        <thead><tr><th>担当</th><th>入力</th><th>出力</th><th>守ること</th></tr></thead>
+        <tbody>
+          <tr><td>実装担当</td><td>タスク文、要件と設計の該当番号、<code>_Boundary:_</code>、テストコマンド、過去の Implementation Notes</td><td>コード、テスト、<code>## Status Report</code></td><td>最初にテストを書いて失敗させ（RED）、その出力を証拠として残す。<code>tasks.md</code> の更新とコミットはしない</td></tr>
+          <tr><td>レビュー担当</td><td><code>git diff</code>、仕様、実装担当の報告</td><td><code>## Review Verdict</code>（APPROVED / REJECTED）</td><td>実装担当の報告をうのみにしない。テスト、TODO の残り、秘密情報、境界からのはみ出しを機械的に確認する</td></tr>
+          <tr><td>デバッグ担当</td><td>失敗の出力、diff、レビューでの指摘</td><td><code>## Debug Report</code>（原因、修正計画、NEXT_ACTION）</td><td>根本原因を先に特定し、思いつきの修正を何通りも試さない</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 5. example -->
+  <section id="example">
+    <div class="sec-head">
+      <h2>具体例：「パスワード再設定機能」を作る</h2>
+      <p>既存の Web アプリに機能を 1 つ追加する流れです。ファイルの中身は、テンプレートの形式に沿った例です。</p>
+    </div>
+    <div class="steps" role="tablist" id="steps"></div>
+    <div class="example" id="example-body" role="tabpanel"></div>
+  </section>
+
+  <!-- 6. state -->
+  <section id="state">
+    <div class="sec-head">
+      <h2>spec.json の状態遷移</h2>
+      <p><code>phase</code> と <code>approvals</code> がどう変わるかを示します。図の <code>tasks_approved</code> と <code>implementing</code> は説明のための状態で、<code>phase</code> の値には存在しません。<code>ready_for_implementation</code> は v3.1.0 ではどのスキルも更新しません。</p>
+    </div>
+    <div class="diagram">
+<pre class="mermaid">
+stateDiagram-v2
+    [*] --> initialized: /kiro-spec-init
+    initialized --> requirements_generated: /kiro-spec-requirements
+    requirements_generated --> requirements_generated: 再実行して修正
+    requirements_generated --> design_generated: /kiro-spec-design（要件の承認が必要、-y なら自動承認）
+    design_generated --> design_generated: 再実行（既存の設計をもとに更新）
+    design_generated --> tasks_generated: /kiro-spec-tasks（要件と設計の承認が必要、-y なら自動承認）
+    tasks_generated --> tasks_approved: 🧑 最後の質問に「はい」、または -y
+    tasks_approved --> implementing: /kiro-impl
+    implementing --> [*]: /kiro-validate-impl が GO
+</pre>
+    </div>
+    <div class="tscroll">
+      <table>
+        <thead><tr><th>タイミング</th><th><code>phase</code></th><th>requirements<br>generated / approved</th><th>design<br>generated / approved</th><th>tasks<br>generated / approved</th></tr></thead>
+        <tbody class="mono">
+          <tr><td>init 直後</td><td>initialized</td><td>false / false</td><td>false / false</td><td>false / false</td></tr>
+          <tr><td>requirements 完了</td><td>requirements-generated</td><td><b>true</b> / false</td><td>false / false</td><td>false / false</td></tr>
+          <tr><td>🧑 要件を承認</td><td>〃</td><td>true / <b>true</b>（手で書き換え、または次に -y）</td><td>false / false</td><td>false / false</td></tr>
+          <tr><td>design 完了</td><td>design-generated</td><td>true / true</td><td><b>true</b> / false</td><td>false / false</td></tr>
+          <tr><td>🧑 設計を承認</td><td>〃</td><td>true / true</td><td>true / <b>true</b>（手で書き換え、または次に -y）</td><td>false / false</td></tr>
+          <tr><td>tasks 完了</td><td>tasks-generated</td><td>true / true</td><td>true / true</td><td><b>true</b> / false</td></tr>
+          <tr><td>🧑 タスクを承認</td><td>〃</td><td>true / true</td><td>true / true</td><td>true / <b>true</b></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    リポジトリ内の正本は <code>docs/workflow.md</code>、各スキルの詳細は <code>docs/skills.md</code> にあります。内容は cc-sdd v3.1.0 の <code>.claude/skills/kiro-*/SKILL.md</code> にもとづいています。
+  </footer>
+</div>
+
+<script>
+const FILES = [
+  { id: "steer", label: "steering/*", sub: "product・tech・structure ほか" },
+  { id: "road", label: "roadmap.md", sub: "steering/" },
+  { id: "brief", label: "brief.md", sub: "specs/機能/" },
+  { id: "spec", label: "spec.json", sub: "状態・承認" },
+  { id: "req", label: "requirements", sub: ".md" },
+  { id: "res", label: "research", sub: ".md" },
+  { id: "des", label: "design", sub: ".md" },
+  { id: "tasks", label: "tasks", sub: ".md" },
+  { id: "code", label: "コード", sub: "テスト含む" }
+];
+
+const CMDS = [
+  { group: "準備" },
+  { id: "kiro-steering", cmd: "/kiro-steering", syntax: "/kiro-steering",
+    io: { code: "r", steer: "rw" },
+    what: "プロジェクト全体の前提知識（ステアリング）を作る、またはコードに合わせて更新する。",
+    inputs: ["ソースコード", "README / package.json などの設定ファイル", "templates/steering/*", "既存の .kiro/steering/*.md（Sync のとき）"],
+    outputs: [".kiro/steering/product.md", ".kiro/steering/tech.md", ".kiro/steering/structure.md"],
+    spec: "変化なし",
+    human: ["生成された 3 ファイルを読み、チームの前提として正しいか確認する"],
+    options: ["引数なし。コアファイルがなければ Bootstrap（新規作成）、そろっていれば Sync（差分を追記）が自動で選ばれる"],
+    next: ["kiro-discovery", "kiro-spec-init"],
+    loops: ["機能が完成してコードに新しいパターンが増えたら、もう一度実行して Sync する"] },
+  { id: "kiro-steering-custom", cmd: "/kiro-steering-custom", syntax: "/kiro-steering-custom", optional: true,
+    io: { code: "r", steer: "w" },
+    what: "API 規約やテスト方針など、特定領域のステアリングを追加する。",
+    inputs: ["領域名（実行後に質問される）", "templates/steering-custom/<名前>.md（あれば）", "ソースコード"],
+    outputs: [".kiro/steering/<名前>.md"],
+    spec: "変化なし",
+    human: ["どの領域を書くかを答える", "生成された内容を確認する"],
+    options: ["テンプレートあり: api-standards, testing, security, database, error-handling, authentication, deployment"],
+    next: ["kiro-discovery"], loops: [] },
+
+  { group: "入口" },
+  { id: "kiro-discovery", cmd: "/kiro-discovery", syntax: "/kiro-discovery <アイデア>",
+    io: { steer: "r", road: "rw", brief: "w", spec: "r", code: "r" },
+    what: "依頼を分析して進め方（パス A〜E）を決め、対話でアイデアを具体化して brief.md に書き出す。",
+    inputs: ["アイデア・依頼文", "既存スペックの spec.json 一覧", "steering/product.md, tech.md", "roadmap.md（あれば再入）", "コード（サブエージェントで探索）"],
+    outputs: [".kiro/specs/<機能>/brief.md", ".kiro/steering/roadmap.md（パス D/E のとき）"],
+    spec: "変化なし（spec.json はまだ作らない）",
+    human: ["質問に 1 問ずつ答える", "判定されたパスを確認する", "2〜3 案の中から方式を選ぶ"],
+    options: ["A: 既存スペックを拡張 → requirements へ", "B: スペック不要 → 直接実装", "C: スペック 1 つ → spec-init", "D/E: 複数スペック → spec-batch"],
+    next: ["kiro-spec-init", "kiro-spec-quick", "kiro-spec-batch", "kiro-spec-requirements"],
+    loops: ["roadmap.md があれば、次のスペックの brief.md だけを作る（再入）"] },
+
+  { group: "仕様作成" },
+  { id: "kiro-spec-init", cmd: "/kiro-spec-init", syntax: "/kiro-spec-init <説明>",
+    io: { brief: "r", spec: "w", req: "w" },
+    what: "スペックの器（ディレクトリ・spec.json・requirements.md の雛形）を作る。要件はまだ書かない。",
+    inputs: ["説明文、または brief.md", "templates/specs/init.json", "templates/specs/requirements-init.md"],
+    outputs: [".kiro/specs/<機能>/spec.json", ".kiro/specs/<機能>/requirements.md（説明欄だけ）"],
+    spec: "phase: initialized、approvals はすべて false",
+    human: ["「誰が困っているか／現状／何を変えたいか」が足りなければ質問に答える", "機能名の候補から選ぶことがある"],
+    options: [], next: ["kiro-spec-requirements"], loops: [] },
+  { id: "kiro-spec-requirements", cmd: "/kiro-spec-requirements", syntax: "/kiro-spec-requirements <機能>",
+    io: { steer: "r", brief: "r", spec: "rw", req: "rw", code: "r" },
+    what: "ユーザーから見た振る舞いを、EARS 形式（When / If / While … shall）の要件として書く。技術の話は書かない。",
+    inputs: ["requirements.md の説明欄", "brief.md", "spec.json（言語）", "ステアリング", "rules/ears-format.md, requirements-review-gate.md"],
+    outputs: ["requirements.md（Requirement 1, 2 … と受け入れ基準）"],
+    spec: "phase: requirements-generated、requirements.generated: true",
+    human: ["範囲が曖昧なら質問に答える", "要件を読んで承認する（spec.json の requirements.approved を true にする、または次のコマンドを -y で実行）"],
+    options: [], next: ["kiro-validate-gap", "kiro-spec-design"],
+    loops: ["修正したいときは、指摘を伝えて再実行する", "design から「要件に欠落あり」と差し戻されることがある"] },
+  { id: "kiro-validate-gap", cmd: "/kiro-validate-gap", syntax: "/kiro-validate-gap <機能>", optional: true,
+    io: { steer: "r", spec: "r", req: "r", res: "rw", code: "r" },
+    what: "要件と既存コードのギャップを分析し、実装案（拡張 / 新規 / 組み合わせ）を比べる。既存コードがあるプロジェクト向け。",
+    inputs: ["requirements.md", "既存コード", "ステアリング", "rules/gap-analysis.md"],
+    outputs: ["research.md に追記（既存の内容は --- で区切って残す）"],
+    spec: "変化なし",
+    human: ["結果を読み、設計で考慮すべき点を把握する"],
+    options: [], next: ["kiro-spec-design"], loops: [] },
+  { id: "kiro-spec-design", cmd: "/kiro-spec-design", syntax: "/kiro-spec-design <機能> [-y]",
+    io: { steer: "r", spec: "rw", req: "r", res: "rw", des: "rw", code: "r" },
+    what: "要件（WHAT）を技術設計（HOW）に落とす。境界・ファイル構成の計画・コンポーネント・要件との対応表を作る。",
+    inputs: ["承認済みの requirements.md", "research.md（あれば）", "既存の design.md（あれば更新）", "ステアリング", "rules/design-*.md"],
+    outputs: ["design.md", "research.md（調査ログと設計判断）"],
+    spec: "phase: design-generated、design.generated: true、requirements.approved: true",
+    human: ["設計を読んで承認する（design.approved を true にする、または次のコマンドを -y で実行）"],
+    options: ["-y: 要件を自動で承認して進める（自己レビューは省略されない）"],
+    next: ["kiro-validate-design", "kiro-spec-tasks"],
+    loops: ["要件が承認されていないと止まる", "要件に欠落があると、design.md を書かずに requirements へ差し戻す"] },
+  { id: "kiro-validate-design", cmd: "/kiro-validate-design", syntax: "/kiro-validate-design <機能>", optional: true,
+    io: { steer: "r", spec: "r", req: "r", des: "r", code: "r" },
+    what: "設計を対話しながらレビューし、重大な指摘 3 件以内と GO/NO-GO を出す。",
+    inputs: ["requirements.md", "design.md", "ステアリング", "rules/design-review.md"],
+    outputs: ["チャットに表示（ファイルは書かない）: 指摘、良い点、GO/NO-GO"],
+    spec: "変化なし",
+    human: ["議論して、設計を直すかどうかを決める"],
+    options: [], next: ["kiro-spec-tasks", "kiro-spec-design"],
+    loops: ["NO-GO なら design を再実行して、もう一度レビューする"] },
+  { id: "kiro-spec-tasks", cmd: "/kiro-spec-tasks", syntax: "/kiro-spec-tasks <機能> [-y] [--sequential]",
+    io: { steer: "r", spec: "rw", req: "r", des: "r", tasks: "rw" },
+    what: "要件と設計を、1〜3 時間単位の実装タスクに分ける。並列にできるものには (P) を付ける。",
+    inputs: ["承認済みの requirements.md と design.md", "既存の tasks.md（あれば統合）", "ステアリング", "rules/tasks-*.md"],
+    outputs: ["tasks.md（チェックボックス、_Requirements: _Boundary: _Depends:）"],
+    spec: "phase: tasks-generated、tasks.generated: true → 承認すると tasks.approved: true",
+    human: ["最後の「承認しますか？」に答える"],
+    options: ["-y: 要件・設計・タスクをすべて自動で承認する", "--sequential: (P) マーカーを付けない"],
+    next: ["kiro-impl"],
+    loops: ["要件か設計に欠落があると、tasks.md を書かずに差し戻す（RETURN_TO_DESIGN）"] },
+
+  { group: "一括作成" },
+  { id: "kiro-spec-quick", cmd: "/kiro-spec-quick", syntax: "/kiro-spec-quick <説明> [--auto]",
+    io: { brief: "r", spec: "w", req: "w", res: "w", des: "w", tasks: "w", steer: "r" },
+    what: "init → requirements → design -y → tasks -y を 1 コマンドで続けて実行する。",
+    inputs: ["説明文、または brief.md", "ステアリング"],
+    outputs: ["spec.json", "requirements.md", "design.md", "research.md", "tasks.md"],
+    spec: "initialized から始まり、tasks.approved: true まで進む",
+    human: ["対話モード: フェーズごとに続けるかどうかを答える", "--auto: 確認なし"],
+    options: ["--auto: 止まらずに 4 フェーズを実行する", "validate-gap と validate-design は省略される"],
+    next: ["kiro-impl"], loops: ["途中で失敗したら、手動で続けるためのコマンドを案内する"] },
+  { id: "kiro-spec-batch", cmd: "/kiro-spec-batch", syntax: "/kiro-spec-batch",
+    io: { road: "rw", brief: "r", spec: "w", req: "w", res: "w", des: "w", tasks: "w", steer: "r" },
+    what: "roadmap.md の全スペックを、依存の「波」ごとに並列で作り、最後にスペック同士の整合性をレビューする。",
+    inputs: ["steering/roadmap.md", "各スペックの brief.md"],
+    outputs: ["全スペック分の spec.json, requirements.md, design.md, research.md, tasks.md", "roadmap.md の完了印 [x]"],
+    spec: "各スペックが tasks まで進む（-y で進めるので承認済みになる）",
+    human: ["最後のサマリーを確認し、生成されたスペックを読む"],
+    options: ["引数なし"],
+    next: ["kiro-impl"], loops: ["スペック横断レビューで問題が見つかったら修正する（3 回まで）"] },
+
+  { group: "実装" },
+  { id: "kiro-impl", cmd: "/kiro-impl", syntax: "/kiro-impl <機能> [1.1,1.2] [--review required|inline|off]",
+    io: { steer: "r", spec: "r", req: "r", des: "r", tasks: "rw", code: "rw" },
+    what: "承認済みのタスクを TDD で実装する。タスク 1 つごとに実装・レビュー・コミットを行う。",
+    inputs: ["承認済みの tasks.md", "requirements.md と design.md の該当箇所", "ステアリング", "package.json などから見つけたテスト・ビルドコマンド"],
+    outputs: ["実装コードとテスト", "tasks.md の [x] と Implementation Notes", "タスクごとのコミット feat(<機能>): …"],
+    spec: "読むだけ（tasks.approved: true が必要）",
+    human: ["Blocked になったタスクや STOP_FOR_HUMAN に対応する"],
+    options: ["番号なし: 自律モード（タスクごとに新しく実装担当とレビュー担当を立てる）", "番号あり: 手動モード（メインのコンテキストで実装する）", "--review required（デフォルト）/ inline / off"],
+    next: ["kiro-validate-impl"],
+    loops: ["レビュー差し戻し → 実装し直す（2 回まで）→ debug（2 ラウンドまで）", "STOP_FOR_HUMAN → tasks.md の見直しへ戻る"] },
+  { id: "kiro-validate-impl", cmd: "/kiro-validate-impl", syntax: "/kiro-validate-impl <機能> [1.1,1.2]",
+    io: { steer: "r", spec: "r", req: "r", des: "r", tasks: "r", code: "r" },
+    what: "全タスクを通して見たときの問題（統合、要件の網羅、設計どおりか、境界）を検証し、GO/NO-GO を出す。",
+    inputs: ["スペック一式", "コード", "テストスイート全体の結果", "スモークテスト（実際に起動）の結果"],
+    outputs: ["チャットに表示: Validation Report（GO / NO-GO / MANUAL_VERIFY_REQUIRED）"],
+    spec: "変化なし",
+    human: ["NO-GO や MANUAL_VERIFY_REQUIRED のときに、次の行動を決める"],
+    options: ["自律モードの impl では最後に自動で実行される"],
+    next: ["kiro-impl", "kiro-steering"],
+    loops: ["NO-GO → impl で修正（3 回まで）"] },
+
+  { group: "いつでも" },
+  { id: "kiro-spec-status", cmd: "/kiro-spec-status", syntax: "/kiro-spec-status [機能]",
+    io: { road: "r", brief: "r", spec: "r", req: "r", des: "r", tasks: "r" },
+    what: "スペックの現在のフェーズ、進捗、ブロッカー、次にやることを表示する。何も書き換えない。",
+    inputs: ["スペック一式", "roadmap.md"],
+    outputs: ["チャットに表示: 進捗レポート"],
+    spec: "変化なし", human: [], options: ["引数を省略すると全スペックの一覧"], next: [], loops: [] }
+];
+
+const byId = Object.fromEntries(CMDS.filter(c => c.id).map(c => [c.id, c]));
+const CELL = { r: ["r", "読"], w: ["w", "書"], rw: ["rw", "読書"] };
+
+function esc(s) { return String(s).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch])); }
+
+function renderMatrix() {
+  const head = document.getElementById("matrix-head");
+  head.innerHTML = "<tr><th>コマンド</th>" + FILES.map(f => `<th class="file">${esc(f.label)}<small>${esc(f.sub)}</small></th>`).join("") + "</tr>";
+  const body = document.getElementById("matrix-body");
+  body.innerHTML = CMDS.map(c => {
+    if (c.group) return `<tr class="group"><td colspan="${FILES.length + 1}">${esc(c.group)}</td></tr>`;
+    const cells = FILES.map(f => {
+      const v = c.io[f.id];
+      return v ? `<td><span class="cell ${CELL[v][0]}">${CELL[v][1]}</span></td>` : "<td></td>";
+    }).join("");
+    return `<tr data-id="${c.id}" tabindex="0" aria-selected="false"><td class="cmd"><span class="cmdname">${esc(c.cmd)}</span>${c.optional ? '<span class="opt-tag">任意</span>' : ""}</td>${cells}</tr>`;
+  }).join("");
+  body.addEventListener("click", e => {
+    const tr = e.target.closest("tr[data-id]");
+    if (tr) select(tr.dataset.id, true);
+  });
+  body.addEventListener("keydown", e => {
+    const tr = e.target.closest("tr[data-id]");
+    if (tr && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); select(tr.dataset.id, true); }
+  });
+}
+
+function list(items) {
+  return items.length ? "<ul>" + items.map(i => `<li>${esc(i)}</li>`).join("") + "</ul>" : '<p style="color:var(--muted)">—</p>';
+}
+
+function select(id, fromUser) {
+  const c = byId[id];
+  if (!c) return;
+  document.querySelectorAll("#matrix-body tr[data-id]").forEach(tr => tr.setAttribute("aria-selected", tr.dataset.id === id ? "true" : "false"));
+  const nextBtns = c.next.length
+    ? c.next.map(n => `<button type="button" class="nextbtn" data-goto="${n}">${esc(byId[n].cmd)}</button>`).join("")
+    : '<p style="color:var(--muted)">—</p>';
+  document.getElementById("detail").innerHTML = `
+    <div class="detail-head">
+      <h3>${esc(c.cmd)}${c.optional ? ' <span class="opt-tag">任意</span>' : ""}</h3>
+      <div class="syntax">${esc(c.syntax)}</div>
+    </div>
+    <p>${esc(c.what)}</p>
+    <div class="flow">
+      <div class="box"><h4>入力</h4><div class="chips">${c.inputs.map(i => `<span class="chip">${esc(i)}</span>`).join("")}</div></div>
+      <div class="arrow" aria-hidden="true">→</div>
+      <div class="box out"><h4>できあがるもの</h4><div class="chips">${c.outputs.map(i => `<span class="chip">${esc(i)}</span>`).join("")}</div></div>
+    </div>
+    <div class="facts">
+      <div class="fact"><h4>spec.json の変化</h4><p class="mono" style="font-size:13px">${esc(c.spec)}</p></div>
+      <div class="fact"><h4>オプション・分岐</h4>${list(c.options)}</div>
+      <div class="fact gate"><h4>🧑 人間がやること</h4>${list(c.human)}</div>
+      <div class="fact loop"><h4>戻り道・ループ</h4>${list(c.loops)}</div>
+      <div class="fact"><h4>次の一手</h4><div>${nextBtns}</div></div>
+    </div>`;
+  if (fromUser) {
+    try { history.replaceState(null, "", "#" + id); } catch (e) {}
+  }
+}
+
+document.getElementById("detail").addEventListener("click", e => {
+  const b = e.target.closest("[data-goto]");
+  if (!b) return;
+  select(b.dataset.goto, true);
+  const row = document.querySelector(`#matrix-body tr[data-id="${b.dataset.goto}"]`);
+  if (row) row.focus({ preventScroll: true });
+});
+
+const STEPS = [
+  { label: "0 ステアリング", cmd: "/kiro-steering", file: ".kiro/steering/tech.md",
+    body: "## Core Technologies\n- Next.js 15 (App Router) / TypeScript strict\n- メール送信は既存の MailService 経由",
+    note: "最初の 1 回だけ。既存コードから product.md・tech.md・structure.md ができます。" },
+  { label: "1 discovery", cmd: "/kiro-discovery パスワードを忘れたユーザーが自分で再設定できるようにしたい", file: ".kiro/specs/password-reset/brief.md",
+    body: "## Problem\nパスワードを忘れたユーザーはサポートへの問い合わせが必要で、平均 1 日待たされる\n## Scope\n- **In**: メールでの再設定リンク発行、新パスワードの設定\n- **Out**: SMS 認証、管理者による強制リセット",
+    note: "1 問ずつ質問されます。単一スペック（パス C）と判定されると brief.md ができます。",
+    human: "進め方の判定と、提案された方式を確認して選ぶ" },
+  { label: "2 init", cmd: "/kiro-spec-init password-reset", file: ".kiro/specs/password-reset/spec.json",
+    body: '{\n  "feature_name": "password-reset",\n  "language": "ja",\n  "phase": "initialized",\n  "approvals": { "requirements": { "generated": false, "approved": false }, … }\n}',
+    note: "spec.json と、説明欄だけの requirements.md ができます。" },
+  { label: "3 requirements", cmd: "/kiro-spec-requirements password-reset", file: ".kiro/specs/password-reset/requirements.md",
+    body: "### Requirement 1: 再設定リンクの発行\n**Objective:** As a パスワードを忘れたユーザー, I want 再設定リンクをメールで受け取る, so that 自分でログインを回復できる\n\n#### Acceptance Criteria\n1. When ユーザーが登録済みメールアドレスを送信する, the 認証サービス shall 有効期限 30 分の再設定リンクを送信する\n2. If 未登録のメールアドレスが送信される, the 認証サービス shall 登録済みの場合と同じ画面を表示する",
+    note: "既存コードがあるので、ここで /kiro-validate-gap password-reset を実行しておくと、MailService を流用できるかどうかが research.md に書き出されます。",
+    human: "チームで読んで、spec.json の approvals.requirements.approved を true にする" },
+  { label: "4 design", cmd: "/kiro-spec-design password-reset", file: ".kiro/specs/password-reset/design.md",
+    body: "## Boundary Commitments\n### This Spec Owns\n- 再設定トークンの発行・検証・失効\n### Out of Boundary\n- メール送信の仕組み自体（既存 MailService を利用）\n## File Structure Plan\n- `src/features/password-reset/token.ts` — トークン生成と検証\n- `src/app/reset-password/page.tsx` — 新パスワード入力画面",
+    note: "任意で /kiro-validate-design password-reset による設計レビューも挟めます。",
+    human: "確認して approvals.design.approved を true にする" },
+  { label: "5 tasks", cmd: "/kiro-spec-tasks password-reset", file: ".kiro/specs/password-reset/tasks.md",
+    body: "- [ ] 1. 基盤: トークン保存用のスキーマとテスト環境\n- [ ] 1.1 再設定トークンを保存できるようにする\n  - トークン・有効期限・使用済みフラグを保持する\n  - マイグレーション適用後、テストからトークンを保存・取得できる\n  - _Requirements: 1.1_\n- [ ] 2. コア機能\n- [ ] 2.1 (P) リンク発行フロー\n  - _Boundary: TokenService_\n  - _Requirements: 1.1, 1.2_",
+    note: "最後に「承認しますか？」と聞かれます。",
+    human: "「はい」と答える → approvals.tasks.approved: true" },
+  { label: "6 impl", cmd: "/kiro-impl password-reset", file: "git log",
+    body: "feat(password-reset): 再設定トークンを保存できるようにする\nfeat(password-reset): リンク発行フロー\n…",
+    note: "タスク 1 つごとに「テストを書く → 実装する → レビュー → コミット」を繰り返し、tasks.md に [x] が付いていきます。",
+    human: "Blocked や STOP_FOR_HUMAN が出たら対応する" },
+  { label: "7 validate-impl", cmd: "/kiro-validate-impl password-reset", file: "チャットへの出力",
+    body: "## Validation Report\n- DECISION: GO\n- MECHANICAL_RESULTS:\n  - Tests: PASS (npm test, exit 0)\n  - Smoke boot: PASS\n- COVERAGE:\n  - Requirements mapped: 2/2 sections covered",
+    note: "自律モードの impl では自動で実行されます。GO なら完成です。新しいパターンが増えていたら /kiro-steering で同期します。" }
+];
+
+function renderSteps() {
+  const tabs = document.getElementById("steps");
+  tabs.innerHTML = STEPS.map((s, i) => `<button type="button" role="tab" id="step-${i}" aria-selected="false" data-step="${i}">${esc(s.label)}</button>`).join("");
+  tabs.addEventListener("click", e => {
+    const b = e.target.closest("[data-step]");
+    if (b) showStep(+b.dataset.step);
+  });
+  showStep(0);
+}
+
+function showStep(i) {
+  const s = STEPS[i];
+  document.querySelectorAll("#steps [data-step]").forEach(b => b.setAttribute("aria-selected", +b.dataset.step === i ? "true" : "false"));
+  document.getElementById("example-body").innerHTML = `
+    <div class="syntax">${esc(s.cmd)}</div>
+    <p>${esc(s.note)}</p>
+    <div class="file">${esc(s.file)}</div>
+    <pre>${esc(s.body)}</pre>
+    ${s.human ? `<div class="human">🧑 ${esc(s.human)}</div>` : ""}`;
+}
+
+renderMatrix();
+renderSteps();
+const initial = (location.hash || "").slice(1);
+select(byId[initial] ? initial : "kiro-spec-design", false);
+</script>

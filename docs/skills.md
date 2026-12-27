@@ -22,43 +22,7 @@ cc-sdd は **「要件 → 設計 → タスク → 実装」** の 4 段階を�
 
 ### 1.2 ワークフロー図
 
-```mermaid
-flowchart TD
-    Start([アイデア / 依頼]) --> Discovery["/kiro-discovery"]
-    Steering["/kiro-steering<br/>/kiro-steering-custom"] -.前提知識.-> Discovery
-
-    Discovery -->|Path A: 既存スペックの拡張| Req
-    Discovery -->|Path B: スペック不要| Direct([直接実装])
-    Discovery -->|Path C: 単一スペック| Init["/kiro-spec-init"]
-    Discovery -->|Path D/E: 複数スペック| Batch["/kiro-spec-batch"]
-
-    Init --> Req["/kiro-spec-requirements"]
-    Req -.任意: 既存コードあり.-> Gap["/kiro-validate-gap"]
-    Req --> Design["/kiro-spec-design"]
-    Gap --> Design
-    Design -.任意.-> VDesign["/kiro-validate-design"]
-    Design --> Tasks["/kiro-spec-tasks"]
-    VDesign --> Tasks
-
-    Quick["/kiro-spec-quick"] -.init〜tasks を一括.-> Tasks
-    Batch -.各スペックの init〜tasks を並列.-> Tasks
-
-    Tasks --> Impl["/kiro-impl"]
-    Impl --> VImpl["/kiro-validate-impl"]
-    VImpl -->|GO| Done([完了])
-    VImpl -->|NO-GO| Impl
-
-    subgraph 内部プロトコル["kiro-impl が内部で使うプロトコル"]
-        Review["kiro-review"]
-        Debug["kiro-debug"]
-        Verify["kiro-verify-completion"]
-    end
-    Impl -.-> Review
-    Impl -.-> Debug
-    Impl -.-> Verify
-
-    Status["/kiro-spec-status"] -.いつでも.-> Tasks
-```
+ワークフロー全体の図（メインループ、コマンドごとの入出力、`spec.json` の状態遷移、近道コマンド、`kiro-impl` の内部ループ）は **[workflow.md](workflow.md)** にまとめています。
 
 ### 1.3 スキル一覧
 
