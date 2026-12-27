@@ -137,16 +137,6 @@ tr:last-child td { border-bottom: none; }
 .diagram { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
 pre.mermaid { margin: 0; background: transparent; text-align: center; }
 
-/* shortcuts span bars */
-.spans { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
-.spans-grid { display: grid; grid-template-columns: 130px repeat(8, minmax(84px, 1fr)); gap: 6px; min-width: 820px; align-items: center; }
-.spans-grid .stage { font-family: var(--font-mono); font-size: 12px; text-align: center; padding: 6px 4px; border-radius: 6px; background: var(--sunken); }
-.spans-grid .stage.optional { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
-.spans-grid .rowlabel { font-family: var(--font-mono); font-size: 12.5px; font-weight: 500; }
-.bar { border-radius: 6px; padding: 6px 10px; font-size: 12.5px; background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
-.bar.skip { background: transparent; border: 1px dashed var(--line); color: var(--muted); text-align: center; }
-.bar.manual { background: var(--gate-soft); color: var(--gate); border-color: var(--gate); }
-
 /* example stepper */
 .steps { display: flex; flex-wrap: wrap; gap: 6px; }
 .steps button { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; }
@@ -178,7 +168,6 @@ html { scroll-behavior: smooth; }
     <a href="#concepts">概念モデル</a>
     <a href="#loop">全体ループ</a>
     <a href="#io">入出力マトリクス</a>
-    <a href="#shortcut">近道コマンド</a>
     <a href="#impl">impl の内部</a>
     <a href="#example">具体例</a>
     <a href="#state">spec.json の状態</a>
@@ -349,7 +338,7 @@ flowchart TD
     Route -->|A: 既存スペックを拡張| Req
     Route -->|B: スペック不要| Direct([直接実装])
     Route -->|C: スペック 1 つ| Init["/kiro-spec-init"]
-    Route -->|D/E: 複数スペック| Batch["/kiro-spec-batch"]
+    Route -->|D/E: 複数スペック・roadmap の順に 1 つずつ| Init
     Init --> Req["/kiro-spec-requirements"]
     Req --> G1{{"🧑 要件を承認"}}
     G1 -. 任意: 既存コードあり .-> Gap["/kiro-validate-gap"]
@@ -407,60 +396,6 @@ flowchart TD
       </table>
     </div>
     <div class="detail" id="detail" aria-live="polite"></div>
-  </section>
-
-  <!-- 3. shortcuts -->
-  <section id="shortcut">
-    <div class="sec-head">
-      <h2>近道コマンド</h2>
-      <p>quick と batch は、メインループのどの区間をまとめて実行するのかを示しています。点線の枠は省略されるステップです。</p>
-    </div>
-    <div class="spans">
-      <div class="spans-grid">
-        <div></div>
-        <div class="stage">discovery</div>
-        <div class="stage">init</div>
-        <div class="stage">requirements</div>
-        <div class="stage optional">validate-gap</div>
-        <div class="stage">design</div>
-        <div class="stage optional">validate-design</div>
-        <div class="stage">tasks</div>
-        <div class="stage">impl</div>
-
-        <div class="rowlabel">個別に実行</div>
-        <div class="bar manual" style="grid-column: 2 / span 8;">1 つずつ実行し、各フェーズで 🧑 承認する（チームで確認しながら進めるときの標準）</div>
-
-        <div class="rowlabel">spec-quick</div>
-        <div></div>
-        <div class="bar" style="grid-column: 3 / span 2;">init → requirements</div>
-        <div class="bar skip">省略</div>
-        <div class="bar">design -y</div>
-        <div class="bar skip">省略</div>
-        <div class="bar">tasks -y</div>
-        <div></div>
-
-        <div class="rowlabel">spec-batch</div>
-        <div class="bar skip">事前に必要</div>
-        <div class="bar" style="grid-column: 3 / span 2;">全スペックを並列</div>
-        <div class="bar skip">省略</div>
-        <div class="bar">design -y</div>
-        <div class="bar skip">省略</div>
-        <div class="bar">tasks -y</div>
-        <div></div>
-      </div>
-    </div>
-    <div class="tscroll">
-      <table>
-        <thead><tr><th></th><th><code>/kiro-spec-quick &lt;説明&gt; [--auto]</code></th><th><code>/kiro-spec-batch</code></th></tr></thead>
-        <tbody>
-          <tr><td>対象</td><td>スペック 1 つ</td><td><code>roadmap.md</code> に載っている、まだ作っていない全スペック</td></tr>
-          <tr><td>前提</td><td>なし（<code>brief.md</code> があれば使う）</td><td>discovery で作った <code>roadmap.md</code> と、各スペックの <code>brief.md</code></td></tr>
-          <tr><td>人間の承認</td><td>対話モードではフェーズごとに確認される。<code>--auto</code> では確認なし</td><td>確認なし</td></tr>
-          <tr><td>最後に行うチェック</td><td>要件・設計・タスクの筋が通っているかの健全性レビュー</td><td>スペック同士の整合性レビュー（データモデル、インターフェース、境界の重なり）</td></tr>
-          <tr><td>失敗したとき</td><td>そこで止まり、手動で続けるためのコマンドを案内する</td><td>失敗したスペックだけ飛ばし、残りは続ける</td></tr>
-        </tbody>
-      </table>
-    </div>
   </section>
 
   <!-- 4. impl -->
@@ -594,8 +529,8 @@ const CMDS = [
     outputs: [".kiro/specs/<機能>/brief.md", ".kiro/steering/roadmap.md（パス D/E のとき）"],
     spec: "変化なし（spec.json はまだ作らない）",
     human: ["質問に 1 問ずつ答える", "判定されたパスを確認する", "2〜3 案の中から方式を選ぶ"],
-    options: ["A: 既存スペックを拡張 → requirements へ", "B: スペック不要 → 直接実装", "C: スペック 1 つ → spec-init", "D/E: 複数スペック → spec-batch"],
-    next: ["kiro-spec-init", "kiro-spec-quick", "kiro-spec-batch", "kiro-spec-requirements"],
+    options: ["A: 既存スペックを拡張 → requirements へ", "B: スペック不要 → 直接実装", "C: スペック 1 つ → spec-init", "D/E: 複数スペック → roadmap の順に 1 つずつ spec-init から"],
+    next: ["kiro-spec-init", "kiro-spec-requirements"],
     loops: ["roadmap.md があれば、次のスペックの brief.md だけを作る（再入）"] },
 
   { group: "仕様作成" },
@@ -653,26 +588,6 @@ const CMDS = [
     options: ["-y: 要件・設計・タスクをすべて自動で承認する", "--sequential: (P) マーカーを付けない"],
     next: ["kiro-impl"],
     loops: ["要件か設計に欠落があると、tasks.md を書かずに差し戻す（RETURN_TO_DESIGN）"] },
-
-  { group: "一括作成" },
-  { id: "kiro-spec-quick", cmd: "/kiro-spec-quick", syntax: "/kiro-spec-quick <説明> [--auto]",
-    io: { brief: "r", spec: "w", req: "w", res: "w", des: "w", tasks: "w", steer: "r" },
-    what: "init → requirements → design -y → tasks -y を 1 コマンドで続けて実行する。",
-    inputs: ["説明文、または brief.md", "ステアリング"],
-    outputs: ["spec.json", "requirements.md", "design.md", "research.md", "tasks.md"],
-    spec: "initialized から始まり、tasks.approved: true まで進む",
-    human: ["対話モード: フェーズごとに続けるかどうかを答える", "--auto: 確認なし"],
-    options: ["--auto: 止まらずに 4 フェーズを実行する", "validate-gap と validate-design は省略される"],
-    next: ["kiro-impl"], loops: ["途中で失敗したら、手動で続けるためのコマンドを案内する"] },
-  { id: "kiro-spec-batch", cmd: "/kiro-spec-batch", syntax: "/kiro-spec-batch",
-    io: { road: "rw", brief: "r", spec: "w", req: "w", res: "w", des: "w", tasks: "w", steer: "r" },
-    what: "roadmap.md の全スペックを、依存の「波」ごとに並列で作り、最後にスペック同士の整合性をレビューする。",
-    inputs: ["steering/roadmap.md", "各スペックの brief.md"],
-    outputs: ["全スペック分の spec.json, requirements.md, design.md, research.md, tasks.md", "roadmap.md の完了印 [x]"],
-    spec: "各スペックが tasks まで進む（-y で進めるので承認済みになる）",
-    human: ["最後のサマリーを確認し、生成されたスペックを読む"],
-    options: ["引数なし"],
-    next: ["kiro-impl"], loops: ["スペック横断レビューで問題が見つかったら修正する（3 回まで）"] },
 
   { group: "実装" },
   { id: "kiro-impl", cmd: "/kiro-impl", syntax: "/kiro-impl <機能> [1.1,1.2] [--review required|inline|off]",

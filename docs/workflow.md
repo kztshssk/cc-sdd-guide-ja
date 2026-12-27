@@ -92,7 +92,7 @@ flowchart LR
     Rev -. 境界と照合 .-> Comp
 ```
 
-**具体例（6 章の「パスワード再設定機能」）**
+**具体例（5 章の「パスワード再設定機能」）**
 
 | 段階 | 実物 |
 |---|---|
@@ -153,7 +153,7 @@ flowchart TD
     Route -->|A: 既存スペックを拡張| Req
     Route -->|B: スペック不要| Direct([直接実装])
     Route -->|C: スペック 1 つ| Init["/kiro-spec-init"]
-    Route -->|D/E: 複数スペック| Batch["/kiro-spec-batch<br/>4 章参照"]
+    Route -->|D/E: 複数スペック・roadmap の順に 1 つずつ| Init
 
     Init --> Req["/kiro-spec-requirements"]
     Req --> G1{{"🧑 要件を承認"}}
@@ -166,7 +166,7 @@ flowchart TD
     G2 --> Tasks["/kiro-spec-tasks"]
     VD -->|GO| Tasks
     Tasks --> G3{{"🧑 タスクを承認"}}
-    G3 --> Impl["/kiro-impl<br/>5 章参照"]
+    G3 --> Impl["/kiro-impl<br/>4 章参照"]
     Impl --> VI["/kiro-validate-impl"]
     VI -->|GO| Done([機能完成])
     VI -. NO-GO .-> Impl
@@ -184,7 +184,7 @@ flowchart TD
 |---|---|---|
 | 欠落差し戻し | design → requirements、tasks → design | 各フェーズのレビューゲートで、前のフェーズにあるべき情報が欠けていると分かったとき（その状態のまま書き進めずに止まる） |
 | 設計レビュー | validate-design → design | GO/NO-GO 判定が NO-GO |
-| タスク内ループ | impl の内部 | レビューで差し戻されたら実装し直す（最大 2 回）→ それでもだめなら debug（最大 2 ラウンド）。5 章参照 |
+| タスク内ループ | impl の内部 | レビューで差し戻されたら実装し直す（最大 2 回）→ それでもだめなら debug（最大 2 ラウンド）。4 章参照 |
 | 計画の見直し | impl → tasks | debug が `STOP_FOR_HUMAN` と判断した（タスクの順序や分け方に問題がある） |
 | 最終検証 | validate-impl → impl | NO-GO（修正は最大 3 回まで） |
 | 次の機能 | 完成 → discovery | `roadmap.md` に次のスペックが残っているとき（もう一度 discovery を実行して続きから進める） |
@@ -264,34 +264,7 @@ flowchart LR
 
 ---
 
-## 4. 近道コマンド：どの区間をまとめて実行するか
-
-```mermaid
-flowchart LR
-    D["discovery"] --> I["init"] --> R["requirements"] --> G["validate-gap"] --> S["design"] --> V["validate-design"] --> T["tasks"] --> M["impl"]
-
-    Q["/kiro-spec-quick"] ==>|init〜tasks を連続実行<br/>gap と validate-design は省略| I
-    B["/kiro-spec-batch"] ==>|roadmap の全スペックについて<br/>init〜tasks を並列実行| I
-
-    style G stroke-dasharray: 5 5
-    style V stroke-dasharray: 5 5
-```
-
-| | `/kiro-spec-quick <説明> [--auto]` | `/kiro-spec-batch` |
-|---|---|---|
-| 対象 | スペック 1 つ | `roadmap.md` に載っている、まだ作っていない全スペック |
-| 前提 | なし（`brief.md` があれば使う） | `/kiro-discovery` で作った `roadmap.md` と、各スペックの `brief.md` |
-| 実行する区間 | init → requirements → design `-y` → tasks `-y` | 同じ区間を、依存関係の「波」ごとに並列で実行する |
-| 人間の承認 | 対話モードではフェーズごとに確認される。`--auto` では確認なし | 確認なし（各フェーズを `-y` で進める） |
-| 省略されるもの | validate-gap、validate-design | 同左 |
-| 最後に行うチェック | 要件・設計・タスクの筋が通っているかの健全性レビュー | スペック同士の整合性レビュー（データモデル、インターフェース、境界の重なりなど） |
-| 失敗したとき | そこで止まり、手動で続けるためのコマンドを案内する | 失敗したスペックだけ飛ばし、残りは続ける |
-
-**使い分けの目安**: チームで内容を確認しながら進めたいときは、個別のコマンドを順に実行します。小さな機能を急ぐときは quick、discovery で複数のスペックに分けたときは batch を使います。
-
----
-
-## 5. `/kiro-impl` の内部ループ
+## 4. `/kiro-impl` の内部ループ
 
 自律モード（タスク番号を指定しないとき）では、タスク 1 つごとに次のサイクルを回します。
 
@@ -325,7 +298,7 @@ flowchart TD
 
 ---
 
-## 6. 具体例：「パスワード再設定機能」を作る
+## 5. 具体例：「パスワード再設定機能」を作る
 
 既存の Web アプリに、パスワード再設定機能を追加する流れを順に追います。ファイルの中身は、各テンプレートの形式に沿った **例** です。
 
@@ -456,7 +429,7 @@ GO なら完成です。新しく増えたパターンを記録するため、�
 
 ---
 
-## 7. `spec.json` の状態遷移
+## 6. `spec.json` の状態遷移
 
 ```mermaid
 stateDiagram-v2
